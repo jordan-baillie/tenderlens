@@ -1,0 +1,229 @@
+"""tenderlens-label: make, check and export golden set labels.
+
+new        blank private work label for one tender (identifiers and file list only)
+check      validate a work label: typos, missing fields, status rules
+export     write the public label (no quotes) and update golden/manifest.csv
+validate   check every public label and the manifest (also run by the tests)
+init-manifest / write-schema   one-off setup helpers
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from tenderlens.golden import manifest
+from tenderlens.golden.labels import (
+    FIELD_NAMES,
+    PublicLabel,
+    WorkDoc,
+    WorkLabel,
+    blank_work_label,
+    check_work,
+    format_errors,
+    safe_id,
+    to_public,
+)
+from tenderlens.ingest.manifest import sha256_file
+from tenderlens.schema.tenders_au import SCHEMA_VERSION
+
+GOLDEN = Path("golden")
+WORK_DIR = Path("data/labels")  # gitignored via data/
+SKIP_SUFFIXES = {".zip", ".part"}
+
+
+def _paths(args: argparse.Namespace) -> tuple[Path, Path, Path, Path]:
+    golden = Path(args.golden)
+    return golden / "manifest.csv", golden / "labels", golden / "schema" / "work-label.schema.json", Path(args.work_dir)
+
+
+def _work_path(work_dir: Path, tender_id: str) -> Path:
+    return work_dir / f"{safe_id(tender_id)}.work.json"
+
+
+def _dump(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def list_docs(folder: Path) -> list[WorkDoc]:
+    """Every file under the tender folder, hashed. Zips are skipped: unzip them first."""
+    docs = []
+    for p in sorted(folder.rglob("*")):
+        if p.is_file() and p.suffix.lower() not in SKIP_SUFFIXES and not p.name.startswith("."):
+            docs.append(WorkDoc(file=p.relative_to(folder).as_posix(), sha256=sha256_file(p)))
+    return docs
+
+
+def _load_work(path: Path) -> WorkLabel | list[str]:
+    try:
+        return WorkLabel.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValidationError as e:
+        return format_errors(e)
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    man_path, _, schema_path, work_dir = _paths(args)
+    manifest.find(manifest.read(man_path), args.tender_id)
+    out = _work_path(work_dir, args.tender_id)
+    if out.exists():
+        print(f"error: {out} already exists; not overwriting your labels", file=sys.stderr)
+        return 1
+    folder = Path(args.docs)
+    docs = list_docs(folder)
+    if not docs:
+        print(f"error: no files under {folder}", file=sys.stderr)
+        return 1
+    zips = [p.name for p in folder.rglob("*.zip")]
+    if zips:
+        print(f"note: skipped {len(zips)} zip file(s); make sure they are unzipped: {', '.join(zips)}")
+    schema_ref = os.path.relpath(schema_path.resolve(), out.parent.resolve()) if schema_path.exists() else None
+    label = blank_work_label(args.tender_id, docs, args.labeller, datetime.now(UTC), schema_ref)
+    _dump(out, label.model_dump(mode="json", by_alias=True))
+    print(f"wrote {out} ({len(docs)} files, {len(FIELD_NAMES)} blank fields). Set a role for each file you cite.")
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    _, _, _, work_dir = _paths(args)
+    path = Path(args.target) if args.target.endswith(".json") else _work_path(work_dir, args.target)
+    loaded = _load_work(path)
+    problems = loaded if isinstance(loaded, list) else check_work(loaded)
+    for p in problems:
+        print(f"  {p}")
+    if isinstance(loaded, WorkLabel):
+        done = sum(getattr(loaded.fields, n).status is not None for n in FIELD_NAMES)
+        print(f"{path}: {done}/{len(FIELD_NAMES)} fields labelled, {len(problems)} problem(s)")
+    else:
+        print(f"{path}: {len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    man_path, labels_dir, _, work_dir = _paths(args)
+    rows = manifest.read(man_path)
+    loaded = _load_work(_work_path(work_dir, args.tender_id))
+    if isinstance(loaded, list):
+        print("\n".join(f"  {p}" for p in loaded), file=sys.stderr)
+        return 1
+    row = manifest.find(rows, loaded.tender_id)
+    try:
+        public = to_public(loaded)
+    except ValueError as e:
+        print(f"not exported, fix these first:\n{e}", file=sys.stderr)
+        return 1
+    out = labels_dir / f"{safe_id(public.tender_id)}.json"
+    _dump(out, public.model_dump(mode="json"))
+    row.docs_sha256 = ";".join(public.docs)
+    row.labeller = public.labeller
+    row.minutes_taken = str(public.minutes_taken)
+    row.labelled_at = datetime.now(UTC).isoformat(timespec="seconds")
+    row.schema_version = public.schema_version
+    manifest.write(man_path, rows)
+    print(f"wrote {out} (no quotes) and updated {man_path}")
+    return 0
+
+
+def validate_golden(golden: Path) -> list[str]:
+    """Every public label parses, has a manifest row, and agrees with it. No work files in golden/."""
+    problems: list[str] = []
+    rows = {r.tender_id: r for r in manifest.read(golden / "manifest.csv")}
+    for stray in golden.rglob("*.work.json"):
+        problems.append(f"{stray}: work labels hold quotes and must not be in golden/")
+    for path in sorted((golden / "labels").glob("*.json")):
+        try:
+            label = PublicLabel.model_validate_json(path.read_text(encoding="utf-8"))
+        except ValidationError as e:
+            problems += [f"{path}: {p}" for p in format_errors(e)]
+            continue
+        if path.stem != safe_id(label.tender_id):
+            problems.append(f"{path}: file name does not match tender_id {label.tender_id!r}")
+        row = rows.get(label.tender_id)
+        if row is None:
+            problems.append(f"{path}: {label.tender_id!r} has no row in manifest.csv")
+        elif row.minutes_taken != str(label.minutes_taken) or row.docs_sha256 != ";".join(label.docs):
+            problems.append(f"{path}: manifest row is out of date; re-run export")
+    return problems
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    problems = validate_golden(Path(args.golden))
+    for p in problems:
+        print(f"  {p}")
+    print(f"{len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def cmd_init_manifest(args: argparse.Namespace) -> int:
+    man_path, *_ = _paths(args)
+    if man_path.exists():
+        print(f"error: {man_path} exists; not overwriting labelling data", file=sys.stderr)
+        return 1
+    rows = manifest.from_samples(Path(args.samples))
+    manifest.write(man_path, rows)
+    print(f"wrote {man_path}: {sum(r.split == 'dev' for r in rows)} dev, {sum(r.split == 'test' for r in rows)} test")
+    return 0
+
+
+def work_label_json_schema() -> dict[str, object]:
+    schema = WorkLabel.model_json_schema(by_alias=True)
+    schema["title"] = f"TenderLens work label (tenders-au v{SCHEMA_VERSION})"
+    return schema
+
+
+def cmd_write_schema(args: argparse.Namespace) -> int:
+    _, _, schema_path, _ = _paths(args)
+    _dump(schema_path, work_label_json_schema())
+    print(f"wrote {schema_path}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        prog="tenderlens-label", description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    p.add_argument("--golden", default=str(GOLDEN), help="public golden set folder (default golden)")
+    p.add_argument("--work-dir", default=str(WORK_DIR), help="private work labels (default data/labels)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    n = sub.add_parser("new", help="blank work label for one tender")
+    n.add_argument("tender_id")
+    n.add_argument("--docs", required=True, help="folder holding this tender's files (unzipped)")
+    n.add_argument("--labeller", default="jordan")
+    n.set_defaults(func=cmd_new)
+
+    c = sub.add_parser("check", help="validate a work label")
+    c.add_argument("target", help="tender ID or path to a .work.json")
+    c.set_defaults(func=cmd_check)
+
+    e = sub.add_parser("export", help="write the public label and update the manifest")
+    e.add_argument("tender_id")
+    e.set_defaults(func=cmd_export)
+
+    v = sub.add_parser("validate", help="check all public labels against the schema and manifest")
+    v.set_defaults(func=cmd_validate)
+
+    i = sub.add_parser("init-manifest", help="create golden/manifest.csv from the Phase 0 samples CSV")
+    i.add_argument("--samples", required=True)
+    i.set_defaults(func=cmd_init_manifest)
+
+    s = sub.add_parser("write-schema", help="regenerate the JSON Schema editors use to autocomplete work labels")
+    s.set_defaults(func=cmd_write_schema)
+
+    args = p.parse_args(argv)
+    try:
+        rc: int = args.func(args)
+    except (KeyError, ValueError, FileNotFoundError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

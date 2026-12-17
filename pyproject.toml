@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
+    "pydantic>=2.10",
 ]
 
 [project.optional-dependencies]
@@ -19,6 +20,7 @@ browser = [
 
 [project.scripts]
 tenderlens-austender = "tenderlens.ingest.cli:main"
+tenderlens-label = "tenderlens.golden.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
@@ -41,10 +43,11 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["keyring"]
+module = ["keyring", "playwright.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
