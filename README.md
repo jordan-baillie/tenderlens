@@ -83,6 +83,11 @@ links, or login fails, check the saved pages in `data/probe/`, then update the f
 Also unknown: whether download URLs are stable (idempotency keys on URL), and whether documents
 stay downloadable after an ATM closes.
 
+## Golden set labelling
+
+`tenderlens-label` makes, checks and exports hand labels. Quotes stay in a private, gitignored work
+file; only values, hashes and pages are committed. See [golden/README.md](golden/README.md).
+
 ## Development
 
 ```bash

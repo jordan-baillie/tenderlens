@@ -1,0 +1,2758 @@
+{
+  "$defs": {
+    "ApproachType": {
+      "enum": [
+        "rft",
+        "rfp",
+        "rfq",
+        "eoi",
+        "rfi",
+        "notice",
+        "other"
+      ],
+      "title": "ApproachType",
+      "type": "string"
+    },
+    "Arrangement": {
+      "enum": [
+        "contract",
+        "standing_offer",
+        "panel"
+      ],
+      "title": "Arrangement",
+      "type": "string"
+    },
+    "BidStructure": {
+      "additionalProperties": false,
+      "properties": {
+        "consortium_allowed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YesNoConditional"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "joint_contracting_allowed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YesNoConditional"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "alternative_tenders_allowed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YesNoConditional"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "BidStructure",
+      "type": "object"
+    },
+    "Briefing": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/BriefingKind"
+        },
+        "mandatory": {
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "datetime": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Datetime"
+        },
+        "tz_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tz Name"
+        },
+        "location_or_online": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location Or Online"
+        },
+        "registration_deadline": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Registration Deadline"
+        },
+        "registration_deadline_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Registration Deadline Text"
+        },
+        "max_attendees": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Attendees"
+        }
+      },
+      "required": [
+        "kind",
+        "mandatory"
+      ],
+      "title": "Briefing",
+      "type": "object"
+    },
+    "BriefingKind": {
+      "enum": [
+        "briefing",
+        "site_visit"
+      ],
+      "title": "BriefingKind",
+      "type": "string"
+    },
+    "ClosingDateTime": {
+      "additionalProperties": false,
+      "properties": {
+        "local": {
+          "format": "date-time",
+          "title": "Local",
+          "type": "string"
+        },
+        "tz_name": {
+          "title": "Tz Name",
+          "type": "string"
+        },
+        "utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Filled in from local + tz_name if left out",
+          "title": "Utc"
+        },
+        "tz_as_written": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'ACT Local Time', 'AEDT'",
+          "title": "Tz As Written"
+        }
+      },
+      "required": [
+        "local",
+        "tz_name"
+      ],
+      "title": "ClosingDateTime",
+      "type": "object"
+    },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "name_or_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name Or Role"
+        },
+        "email": {
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        }
+      },
+      "required": [
+        "email"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
+    "ContractTerm": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "$ref": "#/$defs/TermBasis"
+        },
+        "initial_months": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Months"
+        },
+        "end_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Date"
+        },
+        "extensions": {
+          "description": "months, in order",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "title": "Extensions",
+          "type": "array"
+        },
+        "arrangement": {
+          "$ref": "#/$defs/Arrangement"
+        }
+      },
+      "required": [
+        "basis",
+        "arrangement"
+      ],
+      "title": "ContractTerm",
+      "type": "object"
+    },
+    "DocRole": {
+      "enum": [
+        "notice",
+        "rft",
+        "contract",
+        "schedule",
+        "addendum",
+        "other"
+      ],
+      "title": "DocRole",
+      "type": "string"
+    },
+    "EstimatedValue": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "currency": {
+          "default": "AUD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "title": "EstimatedValue",
+      "type": "object"
+    },
+    "EvaluationCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "minLength": 1,
+          "title": "Criterion",
+          "type": "string"
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rank"
+        },
+        "sub_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sub Criteria",
+          "type": "array"
+        },
+        "weighting_pct": {
+          "anyOf": [
+            {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weighting Pct"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage"
+        },
+        "weighted": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weighted"
+        }
+      },
+      "required": [
+        "criterion"
+      ],
+      "title": "EvaluationCriterion",
+      "type": "object"
+    },
+    "FieldLabel_Annotated_str__AfterValidator__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_Annotated_str__AfterValidator__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[Annotated[str, AfterValidator], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_ApproachType_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApproachType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_ApproachType_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[ApproachType, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_BidStructure_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BidStructure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_BidStructure_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[BidStructure, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_ClosingDateTime_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClosingDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_ClosingDateTime_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[ClosingDateTime, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_Contact_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Contact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_Contact_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[Contact, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_ContractTerm_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContractTerm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_ContractTerm_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[ContractTerm, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_EstimatedValue_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EstimatedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_EstimatedValue_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[EstimatedValue, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_LicencesAndTraining_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LicencesAndTraining"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_LicencesAndTraining_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[LicencesAndTraining, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_Lodgement_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lodgement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_Lodgement_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[Lodgement, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_QuestionCutoff_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuestionCutoff"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_QuestionCutoff_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[QuestionCutoff, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_TenderId_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TenderId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_TenderId_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[TenderId, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_WorkLocation_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_WorkLocation_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[WorkLocation, WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_Briefing__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Briefing"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_Briefing__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[Briefing], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_EvaluationCriterion__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EvaluationCriterion"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_EvaluationCriterion__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[EvaluationCriterion], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_Insurance__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Insurance"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_Insurance__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[Insurance], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_Requirement_WorkSpan___WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Requirement_WorkSpan_"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_Requirement_WorkSpan___WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[Requirement[WorkSpan]], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_WorkAddendum__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WorkAddendum"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_WorkAddendum__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[WorkAddendum], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_list_str__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_list_str__WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[list[str], WorkSpan]",
+      "type": "object"
+    },
+    "FieldLabel_str_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "superseded": {
+          "items": {
+            "$ref": "#/$defs/Superseded_str_WorkSpan_"
+          },
+          "title": "Superseded",
+          "type": "array"
+        }
+      },
+      "title": "FieldLabel[str, WorkSpan]",
+      "type": "object"
+    },
+    "Insurance": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "currency": {
+          "default": "AUD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Insurance",
+      "type": "object"
+    },
+    "Labelling": {
+      "additionalProperties": false,
+      "properties": {
+        "labeller": {
+          "minLength": 1,
+          "title": "Labeller",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "minutes_taken": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "whole minutes; needed before export",
+          "title": "Minutes Taken"
+        }
+      },
+      "required": [
+        "labeller",
+        "started_at"
+      ],
+      "title": "Labelling",
+      "type": "object"
+    },
+    "LicencesAndTraining": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "non_exhaustive": {
+          "default": false,
+          "title": "Non Exhaustive",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "LicencesAndTraining",
+      "type": "object"
+    },
+    "Lodgement": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "$ref": "#/$defs/LodgementMethod"
+        },
+        "portal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LodgementPortal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "Lodgement",
+      "type": "object"
+    },
+    "LodgementMethod": {
+      "enum": [
+        "portal",
+        "email",
+        "physical",
+        "other"
+      ],
+      "title": "LodgementMethod",
+      "type": "string"
+    },
+    "LodgementPortal": {
+      "enum": [
+        "austender",
+        "other_url"
+      ],
+      "title": "LodgementPortal",
+      "type": "string"
+    },
+    "QuestionCutoff": {
+      "additionalProperties": false,
+      "properties": {
+        "local_date": {
+          "format": "date",
+          "title": "Local Date",
+          "type": "string"
+        },
+        "local_time": {
+          "anyOf": [
+            {
+              "format": "time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null if only a date is given",
+          "title": "Local Time"
+        },
+        "tz_name": {
+          "title": "Tz Name",
+          "type": "string"
+        },
+        "utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Utc"
+        },
+        "tz_as_written": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tz As Written"
+        },
+        "indicative": {
+          "default": false,
+          "title": "Indicative",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "local_date",
+        "tz_name"
+      ],
+      "title": "QuestionCutoff",
+      "type": "object"
+    },
+    "RequirementKind": {
+      "enum": [
+        "cfp",
+        "mandatory",
+        "min_content_format",
+        "essential",
+        "post_award"
+      ],
+      "title": "RequirementKind",
+      "type": "string"
+    },
+    "Requirement_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RequirementKind"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "kind",
+        "evidence"
+      ],
+      "title": "Requirement[WorkSpan]",
+      "type": "object"
+    },
+    "Status": {
+      "enum": [
+        "found",
+        "not_found",
+        "ambiguous"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "Superseded_Annotated_str__AfterValidator__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[Annotated[str, AfterValidator], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_ApproachType_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/ApproachType"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[ApproachType, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_BidStructure_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/BidStructure"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[BidStructure, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_ClosingDateTime_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/ClosingDateTime"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[ClosingDateTime, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_Contact_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Contact"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[Contact, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_ContractTerm_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/ContractTerm"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[ContractTerm, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_EstimatedValue_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/EstimatedValue"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[EstimatedValue, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_LicencesAndTraining_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/LicencesAndTraining"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[LicencesAndTraining, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_Lodgement_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Lodgement"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[Lodgement, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_QuestionCutoff_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/QuestionCutoff"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[QuestionCutoff, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_TenderId_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/TenderId"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[TenderId, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_WorkLocation_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/WorkLocation"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[WorkLocation, WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_Briefing__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/$defs/Briefing"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[Briefing], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_EvaluationCriterion__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/$defs/EvaluationCriterion"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[EvaluationCriterion], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_Insurance__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/$defs/Insurance"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[Insurance], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_Requirement_WorkSpan___WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/$defs/Requirement_WorkSpan_"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[Requirement[WorkSpan]], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_WorkAddendum__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/$defs/WorkAddendum"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[WorkAddendum], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_list_str__WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Value",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[list[str], WorkSpan]",
+      "type": "object"
+    },
+    "Superseded_str_WorkSpan_": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/WorkSpan"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Superseded[str, WorkSpan]",
+      "type": "object"
+    },
+    "TenderFields_WorkSpan_WorkAddendum_": {
+      "additionalProperties": false,
+      "properties": {
+        "tender_id": {
+          "$ref": "#/$defs/FieldLabel_TenderId_WorkSpan_"
+        },
+        "title": {
+          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
+        },
+        "agency": {
+          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
+        },
+        "approach_type": {
+          "$ref": "#/$defs/FieldLabel_ApproachType_WorkSpan_"
+        },
+        "closing_datetime": {
+          "$ref": "#/$defs/FieldLabel_ClosingDateTime_WorkSpan_"
+        },
+        "question_cutoff_datetime": {
+          "$ref": "#/$defs/FieldLabel_QuestionCutoff_WorkSpan_"
+        },
+        "lodgement": {
+          "$ref": "#/$defs/FieldLabel_Lodgement_WorkSpan_"
+        },
+        "estimated_value": {
+          "$ref": "#/$defs/FieldLabel_EstimatedValue_WorkSpan_"
+        },
+        "contract_term": {
+          "$ref": "#/$defs/FieldLabel_ContractTerm_WorkSpan_"
+        },
+        "conditions_for_participation": {
+          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
+        },
+        "mandatory_requirements": {
+          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
+        },
+        "evaluation_criteria": {
+          "$ref": "#/$defs/FieldLabel_list_EvaluationCriterion__WorkSpan_"
+        },
+        "insurance_requirements": {
+          "$ref": "#/$defs/FieldLabel_list_Insurance__WorkSpan_"
+        },
+        "briefings": {
+          "$ref": "#/$defs/FieldLabel_list_Briefing__WorkSpan_"
+        },
+        "contact": {
+          "$ref": "#/$defs/FieldLabel_Contact_WorkSpan_"
+        },
+        "sme_or_indigenous_provisions": {
+          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
+        },
+        "addenda": {
+          "$ref": "#/$defs/FieldLabel_list_WorkAddendum__WorkSpan_"
+        },
+        "category_code": {
+          "$ref": "#/$defs/FieldLabel_Annotated_str__AfterValidator__WorkSpan_"
+        },
+        "bid_structure": {
+          "$ref": "#/$defs/FieldLabel_BidStructure_WorkSpan_"
+        },
+        "work_location": {
+          "$ref": "#/$defs/FieldLabel_WorkLocation_WorkSpan_"
+        },
+        "standards_referenced": {
+          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
+        },
+        "licences_and_training": {
+          "$ref": "#/$defs/FieldLabel_LicencesAndTraining_WorkSpan_"
+        }
+      },
+      "required": [
+        "tender_id",
+        "title",
+        "agency",
+        "approach_type",
+        "closing_datetime",
+        "question_cutoff_datetime",
+        "lodgement",
+        "estimated_value",
+        "contract_term",
+        "conditions_for_participation",
+        "mandatory_requirements",
+        "evaluation_criteria",
+        "insurance_requirements",
+        "briefings",
+        "contact",
+        "sme_or_indigenous_provisions",
+        "addenda",
+        "category_code",
+        "bid_structure",
+        "work_location",
+        "standards_referenced",
+        "licences_and_training"
+      ],
+      "title": "TenderFields[WorkSpan, WorkAddendum]",
+      "type": "object"
+    },
+    "TenderId": {
+      "additionalProperties": false,
+      "properties": {
+        "tender_id": {
+          "minLength": 1,
+          "title": "Tender Id",
+          "type": "string"
+        },
+        "portal_guid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Portal Guid"
+        }
+      },
+      "required": [
+        "tender_id"
+      ],
+      "title": "TenderId",
+      "type": "object"
+    },
+    "TermBasis": {
+      "enum": [
+        "months",
+        "until_date",
+        "duration_of_works"
+      ],
+      "title": "TermBasis",
+      "type": "string"
+    },
+    "WorkAddendum": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        },
+        "file": {
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "file"
+      ],
+      "title": "WorkAddendum",
+      "type": "object"
+    },
+    "WorkDoc": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "path relative to the tender folder",
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "fill in for any file you cite"
+        }
+      },
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "title": "WorkDoc",
+      "type": "object"
+    },
+    "WorkLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        },
+        "state": {
+          "pattern": "^(ACT|NSW|NT|QLD|SA|TAS|VIC|WA|national|overseas)$",
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "WorkLocation",
+      "type": "object"
+    },
+    "WorkSpan": {
+      "additionalProperties": false,
+      "description": "Private evidence: which file, where, and the exact words.",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1-based PDF page index, not the printed footer",
+          "title": "Page"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "printed page number, if different",
+          "title": "Page Label"
+        },
+        "source_clause": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. '5.11.2'",
+          "title": "Source Clause"
+        },
+        "file": {
+          "description": "path relative to the tender folder, as listed in docs",
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "quote": {
+          "description": "verbatim text from the document; stays private",
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "quote"
+      ],
+      "title": "WorkSpan",
+      "type": "object"
+    },
+    "YesNoConditional": {
+      "enum": [
+        "yes",
+        "no",
+        "conditional"
+      ],
+      "title": "YesNoConditional",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "0.2.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "pack": {
+      "default": "tenders-au",
+      "title": "Pack",
+      "type": "string"
+    },
+    "tender_id": {
+      "description": "golden set key; not a label value",
+      "minLength": 1,
+      "title": "Tender Id",
+      "type": "string"
+    },
+    "$schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "$Schema"
+    },
+    "labelling": {
+      "$ref": "#/$defs/Labelling"
+    },
+    "docs": {
+      "items": {
+        "$ref": "#/$defs/WorkDoc"
+      },
+      "minItems": 1,
+      "title": "Docs",
+      "type": "array"
+    },
+    "fields": {
+      "$ref": "#/$defs/TenderFields_WorkSpan_WorkAddendum_"
+    }
+  },
+  "required": [
+    "tender_id",
+    "labelling",
+    "docs",
+    "fields"
+  ],
+  "title": "TenderLens work label (tenders-au v0.2.2)",
+  "type": "object"
+}
