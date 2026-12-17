@@ -1,0 +1,12 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Tender documents and probe pages: private copies only (AusTender ToU cl. 5.4). Never commit.
+data/
+*.part
+.env

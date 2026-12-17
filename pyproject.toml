@@ -1,0 +1,48 @@
+[project]
+name = "tenderlens"
+version = "0.1.0"
+description = "Extract and verify key facts from Australian government tender documents"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "httpx>=0.29.0",
+]
+
+[project.optional-dependencies]
+keyring = [
+    "keyring>=25.7.0",
+]
+
+[project.scripts]
+tenderlens-austender = "tenderlens.ingest.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "types-beautifulsoup4>=4.12.0.20250516",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["keyring"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
