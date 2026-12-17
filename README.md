@@ -18,7 +18,7 @@ flowchart LR
   F --> M{in manifest<br/>and hash matches?}
   M -->|yes| K[skip]
   M -->|no| G[download<br/>one at a time, >= 5 s apart]
-  G --> W[data/raw/austender/ID/file<br/>gitignored]
+  G --> W[data/raw/austender/file<br/>gitignored]
   G --> R[manifest.csv<br/>url, filename, sha256, size, time]
 ```
 
@@ -37,7 +37,7 @@ flowchart LR
 ### Setup
 
 ```bash
-uv sync --extra keyring
+uv sync --extra keyring --extra browser
 export AUSTENDER_USERNAME='you@example.com'
 # either keychain (recommended)...
 uv run python -c "import keyring, getpass; keyring.set_password('tenderlens-austender', '$AUSTENDER_USERNAME', getpass.getpass())"
@@ -62,13 +62,23 @@ uv run tenderlens-austender discover
 ```
 
 The shortlist CSV needs `portal`, `tender_id` and `url` columns. Only `AusTender` rows with an
-`/Atm/Show/<guid>` URL are used.
+`/Atm/Show/<guid>` URL are used. All files land in one folder, `data/raw/austender/`; the manifest
+records which ATM each came from.
+
+### Browser client (default)
+
+AusTender's CloudFront firewall answers plain HTTP clients with 403, so `probe` and `download` drive
+a real, visible Chromium through Playwright (system `chromium`/`google-chrome`, or set
+`TENDERLENS_CHROMIUM`). It is an ordinary browser: no stealth plugins, no faked user agent. If
+AusTender blocks it too, stop and ask Finance to allowlist us rather than working around it.
+Files come down as normal browser downloads, since they redirect to S3. `--headless` hides the
+window; `--client http` is the old httpx path. Each ATM goes straight to `/Atm/ViewDocuments/<guid>`.
 
 ### Known unknowns
 
-The parser was written without seeing AusTender's logged-in pages, so the login form and the
-document links are found by heuristics (a "Log in" link, the form with a password field, links to
-files or containing "download"). The test fixtures are synthetic. If `probe` finds no document
+The parser now works against the live site (checked 2026-12-17): the login form sits in a header
+dropdown behind a `#` "Login" link, and being logged in shows as a form posting to
+`/RegisteredUser/LogOff`. The test fixtures are still synthetic. If `probe` finds no document
 links, or login fails, check the saved pages in `data/probe/`, then update the fixtures and parser.
 Also unknown: whether download URLs are stable (idempotency keys on URL), and whether documents
 stay downloadable after an ATM closes.
