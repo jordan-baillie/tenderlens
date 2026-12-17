@@ -18,7 +18,7 @@ import os
 import re
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -106,6 +106,12 @@ def is_logged_in(html: str) -> bool:
     soup = BeautifulSoup(html, "html.parser")
     if soup.find("input", attrs={"type": "password"}):
         return False
+    # AusTender logs out with a form posting to /RegisteredUser/LogOff (its "Logout" link is just href="#").
+    for form in soup.find_all("form", action=True):
+        assert isinstance(form, Tag)
+        action = str(form["action"]).lower()
+        if "logoff" in action or "logout" in action:
+            return True
     return any(
         LOGOUT_TEXT_RE.search(t) or "logout" in u.lower() or "logoff" in u.lower() for u, t in _anchors(html, BASE_URL)
     )
@@ -116,6 +122,14 @@ def find_login_url(html: str, page_url: str) -> str | None:
         if _same_site(url, page_url) and (LOGIN_TEXT_RE.search(text) or "login" in urlparse(url).path.lower()):
             return url
     return None
+
+
+def embedded_login_action(html: str, page_url: str) -> str | None:
+    """Where a login form already on the page posts to. AusTender puts it in a header dropdown behind 'Login' (#)."""
+    try:
+        return find_login_form(html, page_url)[0]
+    except AusTenderError:
+        return None
 
 
 def find_login_form(html: str, page_url: str) -> tuple[str, dict[str, str], str, str]:
@@ -188,10 +202,6 @@ def safe_filename(name: str) -> str:
     return name[:200] or "document"
 
 
-def safe_dirname(tender_id: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", tender_id).strip("_") or "unknown"
-
-
 # ---------- HTTP client ----------
 
 
@@ -259,9 +269,9 @@ class AusTenderClient:
         if is_logged_in(page):
             self.logged_in = True
             return
-        login_url = find_login_url(page, start_url)
+        login_url = find_login_url(page, start_url) or embedded_login_action(page, start_url)
         if login_url is None:
-            raise AusTenderError(f"no 'Log in' link on {start_url}; run `probe` and check the page")
+            raise AusTenderError(f"no 'Log in' link or form on {start_url}; run `probe` and check the page")
         login_resp = self._request("GET", login_url)
         action, fields, user_field, pw_field = find_login_form(login_resp.text, str(login_resp.url))
         fields[user_field] = creds.username
@@ -297,26 +307,33 @@ class AusTenderClient:
             if ctype == "text/html":
                 raise AusTenderError(f"expected a file but got an HTML page from {url} (login expired or terms page?)")
             name = filename_from_response(resp.headers.get("Content-Disposition"), str(resp.url))
-            h = hashlib.sha256()
-            size = 0
-            fd, tmp = tempfile.mkstemp(dir=dest_dir, prefix=".part-")
-            try:
-                with os.fdopen(fd, "wb") as f:
-                    for chunk in resp.iter_bytes():
-                        h.update(chunk)
-                        size += len(chunk)
-                        f.write(chunk)
-                digest = h.hexdigest()
-                target = dest_dir / name
-                if target.exists() and sha256_file(target) != digest:
-                    target = dest_dir / f"{target.stem}.{digest[:8]}{target.suffix}"
-                os.replace(tmp, target)
-            except BaseException:
-                Path(tmp).unlink(missing_ok=True)
-                raise
+            target, digest, size = save_file(dest_dir, name, resp.iter_bytes())
             return target, digest, size, ctype
         finally:
             resp.close()
+
+
+def save_file(dest_dir: Path, name: str, chunks: Iterable[bytes]) -> tuple[Path, str, int]:
+    """Write to a temp file, hash while writing, then rename. A different file with the same name gets a hash suffix."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha256()
+    size = 0
+    fd, tmp = tempfile.mkstemp(dir=dest_dir, prefix=".part-")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            for chunk in chunks:
+                h.update(chunk)
+                size += len(chunk)
+                f.write(chunk)
+        digest = h.hexdigest()
+        target = dest_dir / name
+        if target.exists() and sha256_file(target) != digest:
+            target = dest_dir / f"{target.stem}.{digest[:8]}{target.suffix}"
+        os.replace(tmp, target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return target, digest, size
 
 
 def _retry_after(value: str | None, default: float) -> float:
@@ -361,9 +378,7 @@ def download_atms(
                 client.log(f"  would download: {link.text or link.url}")
                 continue
             try:
-                path, digest, size, ctype = client.download(
-                    link.url, data_root / "austender" / safe_dirname(atm.tender_id)
-                )
+                path, digest, size, ctype = client.download(link.url, data_root / "austender")
             except (httpx.HTTPError, AusTenderError) as e:
                 summary.failed += 1
                 client.log(f"  FAILED {link.url}: {e}")

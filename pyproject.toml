@@ -13,6 +13,9 @@ dependencies = [
 keyring = [
     "keyring>=25.7.0",
 ]
+browser = [
+    "playwright>=1.50",
+]
 
 [project.scripts]
 tenderlens-austender = "tenderlens.ingest.cli:main"

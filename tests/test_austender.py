@@ -15,9 +15,11 @@ from tenderlens.ingest.austender import (
     NotLoggedInError,
     credentials_from_env,
     download_atms,
+    embedded_login_action,
     filename_from_response,
     find_document_links,
     find_login_form,
+    find_login_url,
     is_logged_in,
 )
 from tenderlens.ingest.manifest import Manifest, sha256_file
@@ -169,7 +171,7 @@ def test_download_is_complete_then_idempotent(fx: Path, tmp_path: Path) -> None:
     s1 = download_atms(client, atms, tmp_path, manifest, now=lambda: fixed)
     assert (s1.downloaded, s1.skipped, s1.failed) == (2, 0, 0)
 
-    folder = tmp_path / "austender" / "CSIRORFT2026028"
+    folder = tmp_path / "austender"
     assert (folder / "Head Document.pdf").read_bytes() == PDF
     assert (folder / "Attachment C - Draft Contract.docx").read_bytes() == DOCX
     assert not list(folder.glob(".part-*"))
@@ -180,7 +182,7 @@ def test_download_is_complete_then_idempotent(fx: Path, tmp_path: Path) -> None:
         ("Attachment C - Draft Contract.docx", len(DOCX), "2026-12-17T12:00:00+00:00"),
     ]
     assert reloaded.rows[0].sha256 == sha256_file(folder / "Head Document.pdf")
-    assert reloaded.rows[0].path == "austender/CSIRORFT2026028/Head Document.pdf"
+    assert reloaded.rows[0].path == "austender/Head Document.pdf"
 
     file_requests_before = sum("DownloadFile" in r.url.path or "/files/" in r.url.path for r in site.requests)
     s2 = download_atms(client, atms, tmp_path, reloaded)
@@ -197,7 +199,7 @@ def test_tampered_file_is_downloaded_again(fx: Path, tmp_path: Path) -> None:
     atms = read_shortlist(fx / "shortlist.csv", only={"CSIRORFT2026028"})
     manifest = Manifest(tmp_path / "austender" / "manifest.csv")
     download_atms(client, atms, tmp_path, manifest)
-    (tmp_path / "austender" / "CSIRORFT2026028" / "Head Document.pdf").write_bytes(b"corrupt")
+    (tmp_path / "austender" / "Head Document.pdf").write_bytes(b"corrupt")
     s = download_atms(client, atms, tmp_path, manifest)
     assert (s.downloaded, s.skipped) == (1, 1)
 
@@ -250,3 +252,23 @@ def test_requests_are_throttled(fx: Path, tmp_path: Path) -> None:
     client.get_html(NOTICE)
     client.get_html(NOTICE)
     assert waits and all(w > 0 for w in waits)
+
+
+def test_login_form_embedded_in_header_is_found() -> None:
+    html = (
+        '<a href="#">Login</a>'
+        '<form action="/RegisteredUser/Login" method="post"><input type="hidden" name="t" value="x">'
+        '<input type="text" name="Email"><input type="password" name="Password"></form>'
+    )
+    assert find_login_url(html, "https://www.tenders.gov.au/Atm/Show/x") is None
+    assert embedded_login_action(html, "https://www.tenders.gov.au/Atm/Show/x") == (
+        "https://www.tenders.gov.au/RegisteredUser/Login"
+    )
+
+
+def test_logoff_form_counts_as_logged_in() -> None:
+    html = (
+        '<a class="nav-logout" href="#" id="logout">Logout</a>'
+        '<form action="/RegisteredUser/LogOff" method="post"><input type="hidden" name="t" value="x"></form>'
+    )
+    assert is_logged_in(html)

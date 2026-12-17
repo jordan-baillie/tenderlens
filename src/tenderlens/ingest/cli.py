@@ -41,6 +41,21 @@ def _approval_ref(args: argparse.Namespace) -> str:
     return ref
 
 
+def _client(args: argparse.Namespace) -> AusTenderClient:
+    """Browser by default: AusTender's firewall answers plain HTTP clients with 403."""
+    if args.client == "http":
+        return AusTenderClient.create(min_interval=args.interval)
+    from tenderlens.ingest.browser import BrowserAusTenderClient
+
+    return BrowserAusTenderClient.launch(min_interval=args.interval, headless=args.headless)
+
+
+def _close(client: AusTenderClient) -> None:
+    close = getattr(client, "close", None)
+    if callable(close):
+        close()
+
+
 def cmd_discover(args: argparse.Namespace) -> int:
     client = AusTenderClient.create(min_interval=args.interval)
     for atm in parse_rss(client.get_html(RSS_URL)):
@@ -52,11 +67,14 @@ def cmd_probe(args: argparse.Namespace) -> int:
     _approval_ref(args)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    client = AusTenderClient.create(min_interval=args.interval)
+    client = _client(args)
     atm = Atm(tender_id="probe", guid=guid_from_url(args.url), url=args.url)
-    (out / "1-notice-anonymous.html").write_text(sanitise_html(client.get_html(atm.url)), encoding="utf-8")
-    client.login(credentials_from_env(), start_url=atm.url)
-    links, pages = client.list_documents(atm)
+    try:
+        (out / "1-notice-anonymous.html").write_text(sanitise_html(client.get_html(atm.url)), encoding="utf-8")
+        client.login(credentials_from_env(), start_url=atm.url)
+        links, pages = client.list_documents(atm)
+    finally:
+        _close(client)
     for i, (url, html) in enumerate(pages.items(), start=2):
         (out / f"{i}-logged-in.html").write_text(f"<!-- {url} -->\n" + sanitise_html(html), encoding="utf-8")
     print(f"Saved {len(pages) + 1} sanitised pages to {out}/. Found {len(links)} document links:")
@@ -73,10 +91,13 @@ def cmd_download(args: argparse.Namespace) -> int:
         sys.exit("No AusTender ATMs matched the shortlist / --only filter.")
     data_root = Path(args.data)
     manifest = Manifest(data_root / "austender" / "manifest.csv")
-    client = AusTenderClient.create(min_interval=args.interval)
+    client = _client(args)
     print(f"Approval: {ref}. {len(atms)} ATM(s), >= {args.interval:.0f}s between requests.")
-    client.login(credentials_from_env(), start_url=atms[0].url)
-    summary = download_atms(client, atms, data_root, manifest, dry_run=args.dry_run)
+    try:
+        client.login(credentials_from_env(), start_url=atms[0].url)
+        summary = download_atms(client, atms, data_root, manifest, dry_run=args.dry_run)
+    finally:
+        _close(client)
     print(f"Done: {summary.downloaded} downloaded, {summary.skipped} already held, {summary.failed} failed.")
     return 1 if summary.failed else 0
 
@@ -84,6 +105,13 @@ def cmd_download(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tenderlens-austender", description=__doc__)
     p.add_argument("--interval", type=float, default=5.0, help="minimum seconds between requests (default 5, min 2)")
+    p.add_argument(
+        "--client",
+        choices=["browser", "http"],
+        default="browser",
+        help="browser (Playwright Chromium, default) or http (plain httpx; AusTender's firewall blocks it)",
+    )
+    p.add_argument("--headless", action="store_true", help="run the browser without a window")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("discover", help="list current ATMs from the official RSS feed (no login, no downloads)")
