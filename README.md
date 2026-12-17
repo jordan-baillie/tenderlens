@@ -1,0 +1,81 @@
+# TenderLens
+
+Extracts key facts from Australian government tender documents, with a public benchmark and
+evaluation harness. Work in progress.
+
+## AusTender downloader
+
+Downloads every file for a **shortlist** of AusTender approaches to market (ATMs), using your own
+Registered User login. Runs on your machine, not in CI.
+
+```mermaid
+flowchart LR
+  S[shortlist CSV] --> L[log in<br/>creds from env / keychain]
+  L --> N[ATM notice page]
+  N -->|no file links| D[documents page]
+  N --> F[file links]
+  D --> F
+  F --> M{in manifest<br/>and hash matches?}
+  M -->|yes| K[skip]
+  M -->|no| G[download<br/>one at a time, >= 5 s apart]
+  G --> W[data/raw/austender/ID/file<br/>gitignored]
+  G --> R[manifest.csv<br/>url, filename, sha256, size, time]
+```
+
+### Rules it enforces
+
+- **Written approval first.** Live commands refuse to run without `--approval-ref` (or
+  `AUSTENDER_APPROVAL_REF`) naming Finance's written approval for automated downloads.
+- **Polite.** One request at a time, at least 5 s apart by default (floor 2 s). Backs off on
+  429/503 and honours `Retry-After`. Shortlisted ATMs only; RSS `discover` only lists.
+- **Private copies.** Files go to `data/` (gitignored). AusTender ToU cl. 5.4/5.5 still bar
+  republishing and commercial use unless the approval says otherwise. Publish hashes, not files.
+- **Idempotent.** A file already in the manifest whose local copy still matches its sha256 is not
+  requested again. A missing or changed local copy is downloaded again and gets a new row.
+- **No secrets in the repo.** Credentials come from the environment or the OS keychain.
+
+### Setup
+
+```bash
+uv sync --extra keyring
+export AUSTENDER_USERNAME='you@example.com'
+# either keychain (recommended)...
+uv run python -c "import keyring, getpass; keyring.set_password('tenderlens-austender', '$AUSTENDER_USERNAME', getpass.getpass())"
+# ...or export AUSTENDER_PASSWORD in your shell (not in a committed file)
+export AUSTENDER_APPROVAL_REF='Finance email, YYYY-MM-DD'
+```
+
+### Use
+
+```bash
+# 1. First time: check the parser against the real site (saves sanitised pages to data/probe/)
+uv run tenderlens-austender probe https://www.tenders.gov.au/Atm/Show/004cf386-aa9f-435e-9dd4-410b00439d19
+
+# 2. See what would be downloaded
+uv run tenderlens-austender download --shortlist path/to/shortlist.csv --only CSIRORFT2026028 --dry-run
+
+# 3. Download
+uv run tenderlens-austender download --shortlist path/to/shortlist.csv --only CSIRORFT2026028
+
+# Discovery from the official RSS feed (no login, no downloads)
+uv run tenderlens-austender discover
+```
+
+The shortlist CSV needs `portal`, `tender_id` and `url` columns. Only `AusTender` rows with an
+`/Atm/Show/<guid>` URL are used.
+
+### Known unknowns
+
+The parser was written without seeing AusTender's logged-in pages, so the login form and the
+document links are found by heuristics (a "Log in" link, the form with a password field, links to
+files or containing "download"). The test fixtures are synthetic. If `probe` finds no document
+links, or login fails, check the saved pages in `data/probe/`, then update the fixtures and parser.
+Also unknown: whether download URLs are stable (idempotency keys on URL), and whether documents
+stay downloadable after an ATM closes.
+
+## Development
+
+```bash
+uv sync
+uv run pytest -q && uv run ruff check . && uv run mypy
+```

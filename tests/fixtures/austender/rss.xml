@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>AusTender ATMs</title>
+<item><title>EXAMPLE-001: Example cleaning services</title>
+<link>https://www.tenders.gov.au/Atm/Show/11111111-2222-3333-4444-555555555555</link>
+<guid>https://www.tenders.gov.au/Atm/Show/11111111-2222-3333-4444-555555555555</guid>
+<description>&lt;p&gt;Example&lt;/p&gt;</description><pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate></item>
+<item><title>EXAMPLE-002: Title: with a colon</title>
+<link>https://www.tenders.gov.au/Atm/Show/AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE</link>
+<pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate></item>
+<item><title>Not an ATM</title><link>https://www.tenders.gov.au/Cn/Show/xyz</link></item>
+</channel></rss>
