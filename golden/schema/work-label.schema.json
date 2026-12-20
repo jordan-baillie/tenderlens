@@ -2388,103 +2388,6 @@
       "title": "Superseded[str, WorkSpan]",
       "type": "object"
     },
-    "TenderFields_WorkSpan_WorkAddendum_": {
-      "additionalProperties": false,
-      "properties": {
-        "tender_id": {
-          "$ref": "#/$defs/FieldLabel_TenderId_WorkSpan_"
-        },
-        "title": {
-          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
-        },
-        "agency": {
-          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
-        },
-        "approach_type": {
-          "$ref": "#/$defs/FieldLabel_ApproachType_WorkSpan_"
-        },
-        "closing_datetime": {
-          "$ref": "#/$defs/FieldLabel_ClosingDateTime_WorkSpan_"
-        },
-        "question_cutoff_datetime": {
-          "$ref": "#/$defs/FieldLabel_QuestionCutoff_WorkSpan_"
-        },
-        "lodgement": {
-          "$ref": "#/$defs/FieldLabel_Lodgement_WorkSpan_"
-        },
-        "estimated_value": {
-          "$ref": "#/$defs/FieldLabel_EstimatedValue_WorkSpan_"
-        },
-        "contract_term": {
-          "$ref": "#/$defs/FieldLabel_ContractTerm_WorkSpan_"
-        },
-        "conditions_for_participation": {
-          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
-        },
-        "mandatory_requirements": {
-          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
-        },
-        "evaluation_criteria": {
-          "$ref": "#/$defs/FieldLabel_list_EvaluationCriterion__WorkSpan_"
-        },
-        "insurance_requirements": {
-          "$ref": "#/$defs/FieldLabel_list_Insurance__WorkSpan_"
-        },
-        "briefings": {
-          "$ref": "#/$defs/FieldLabel_list_Briefing__WorkSpan_"
-        },
-        "contact": {
-          "$ref": "#/$defs/FieldLabel_Contact_WorkSpan_"
-        },
-        "sme_or_indigenous_provisions": {
-          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
-        },
-        "addenda": {
-          "$ref": "#/$defs/FieldLabel_list_WorkAddendum__WorkSpan_"
-        },
-        "category_code": {
-          "$ref": "#/$defs/FieldLabel_Annotated_str__AfterValidator__WorkSpan_"
-        },
-        "bid_structure": {
-          "$ref": "#/$defs/FieldLabel_BidStructure_WorkSpan_"
-        },
-        "work_location": {
-          "$ref": "#/$defs/FieldLabel_WorkLocation_WorkSpan_"
-        },
-        "standards_referenced": {
-          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
-        },
-        "licences_and_training": {
-          "$ref": "#/$defs/FieldLabel_LicencesAndTraining_WorkSpan_"
-        }
-      },
-      "required": [
-        "tender_id",
-        "title",
-        "agency",
-        "approach_type",
-        "closing_datetime",
-        "question_cutoff_datetime",
-        "lodgement",
-        "estimated_value",
-        "contract_term",
-        "conditions_for_participation",
-        "mandatory_requirements",
-        "evaluation_criteria",
-        "insurance_requirements",
-        "briefings",
-        "contact",
-        "sme_or_indigenous_provisions",
-        "addenda",
-        "category_code",
-        "bid_structure",
-        "work_location",
-        "standards_referenced",
-        "licences_and_training"
-      ],
-      "title": "TenderFields[WorkSpan, WorkAddendum]",
-      "type": "object"
-    },
     "TenderId": {
       "additionalProperties": false,
       "properties": {
@@ -2587,6 +2490,104 @@
         "sha256"
       ],
       "title": "WorkDoc",
+      "type": "object"
+    },
+    "WorkFields": {
+      "additionalProperties": false,
+      "description": "The 22 fields of `tenders-au` v0.2.2, in schema order, as you label them. Every one must be present.",
+      "properties": {
+        "tender_id": {
+          "$ref": "#/$defs/FieldLabel_TenderId_WorkSpan_"
+        },
+        "title": {
+          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
+        },
+        "agency": {
+          "$ref": "#/$defs/FieldLabel_str_WorkSpan_"
+        },
+        "approach_type": {
+          "$ref": "#/$defs/FieldLabel_ApproachType_WorkSpan_"
+        },
+        "closing_datetime": {
+          "$ref": "#/$defs/FieldLabel_ClosingDateTime_WorkSpan_"
+        },
+        "question_cutoff_datetime": {
+          "$ref": "#/$defs/FieldLabel_QuestionCutoff_WorkSpan_"
+        },
+        "lodgement": {
+          "$ref": "#/$defs/FieldLabel_Lodgement_WorkSpan_"
+        },
+        "estimated_value": {
+          "$ref": "#/$defs/FieldLabel_EstimatedValue_WorkSpan_"
+        },
+        "contract_term": {
+          "$ref": "#/$defs/FieldLabel_ContractTerm_WorkSpan_"
+        },
+        "conditions_for_participation": {
+          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
+        },
+        "mandatory_requirements": {
+          "$ref": "#/$defs/FieldLabel_list_Requirement_WorkSpan___WorkSpan_"
+        },
+        "evaluation_criteria": {
+          "$ref": "#/$defs/FieldLabel_list_EvaluationCriterion__WorkSpan_"
+        },
+        "insurance_requirements": {
+          "$ref": "#/$defs/FieldLabel_list_Insurance__WorkSpan_"
+        },
+        "briefings": {
+          "$ref": "#/$defs/FieldLabel_list_Briefing__WorkSpan_"
+        },
+        "contact": {
+          "$ref": "#/$defs/FieldLabel_Contact_WorkSpan_"
+        },
+        "sme_or_indigenous_provisions": {
+          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
+        },
+        "addenda": {
+          "$ref": "#/$defs/FieldLabel_list_WorkAddendum__WorkSpan_"
+        },
+        "category_code": {
+          "$ref": "#/$defs/FieldLabel_Annotated_str__AfterValidator__WorkSpan_"
+        },
+        "bid_structure": {
+          "$ref": "#/$defs/FieldLabel_BidStructure_WorkSpan_"
+        },
+        "work_location": {
+          "$ref": "#/$defs/FieldLabel_WorkLocation_WorkSpan_"
+        },
+        "standards_referenced": {
+          "$ref": "#/$defs/FieldLabel_list_str__WorkSpan_"
+        },
+        "licences_and_training": {
+          "$ref": "#/$defs/FieldLabel_LicencesAndTraining_WorkSpan_"
+        }
+      },
+      "required": [
+        "tender_id",
+        "title",
+        "agency",
+        "approach_type",
+        "closing_datetime",
+        "question_cutoff_datetime",
+        "lodgement",
+        "estimated_value",
+        "contract_term",
+        "conditions_for_participation",
+        "mandatory_requirements",
+        "evaluation_criteria",
+        "insurance_requirements",
+        "briefings",
+        "contact",
+        "sme_or_indigenous_provisions",
+        "addenda",
+        "category_code",
+        "bid_structure",
+        "work_location",
+        "standards_referenced",
+        "licences_and_training"
+      ],
+      "title": "WorkFields",
       "type": "object"
     },
     "WorkLocation": {
@@ -2744,7 +2745,7 @@
       "type": "array"
     },
     "fields": {
-      "$ref": "#/$defs/TenderFields_WorkSpan_WorkAddendum_"
+      "$ref": "#/$defs/WorkFields"
     }
   },
   "required": [

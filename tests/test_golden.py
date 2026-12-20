@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from tenderlens.golden import manifest
 from tenderlens.golden.cli import main, validate_golden, work_label_json_schema
-from tenderlens.golden.labels import FIELD_NAMES, PublicLabel, WorkLabel, check_work
+from tenderlens.golden.labels import FIELD_NAMES, PublicLabel, WorkLabel, check_work, text_hash
 from tenderlens.ingest.manifest import sha256_file
 from tenderlens.schema.tenders_au import ClosingDateTime, QuestionCutoff
 
@@ -61,7 +61,10 @@ def filled(data: dict[str, Any]) -> dict[str, Any]:
         "lodgement": {"method": "portal", "portal": "austender"},
         "contract_term": {"basis": "months", "initial_months": 24, "extensions": [12, 12], "arrangement": "contract"},
         "conditions_for_participation": [{"text": "Hold an example licence", "kind": "cfp", "evidence": [span()]}],
-        "evaluation_criteria": [{"criterion": "Capability", "rank": 1, "weighting_pct": "40"}],
+        "evaluation_criteria": [
+            {"criterion": "Capability", "rank": 1, "weighting_pct": "40", "sub_criteria": ["Synthetic staff plan"]}
+        ],
+        "sme_or_indigenous_provisions": ["Synthetic SME participation plan is assessed"],
         "contact": {"name_or_role": "Procurement team", "email": "tenders@example.invalid"},
         "addenda": [{"id": "1", "date": "2026-12-20", "file": "sub/addendum 1.pdf"}],
         "category_code": "72101500",
@@ -153,11 +156,14 @@ def test_check_cross_field_problems(env: dict[str, Path]) -> None:
     data["fields"]["title"]["evidence"][0]["file"] = "missing.pdf"
     data["docs"][1]["role"] = None
     data["fields"]["agency"]["note"] = f"Footer says: {QUOTE}"
+    data["fields"]["title"]["note"] = "Same as Synthetic SME participation plan is assessed"
     data["fields"]["work_location"]["evidence"] = [span(file="sub/addendum 1.pdf")]
     problems = check_work(WorkLabel.model_validate(data))
     assert "fields.title.evidence.0.file: 'missing.pdf' is not in docs" in problems
     assert "fields.work_location.evidence.0.file: set a role for 'sub/addendum 1.pdf' in docs" in problems
-    assert "fields.agency.note: contains a quote; notes are published, so paraphrase" in problems
+    msg = "contains a quote or private wording; notes are published, so paraphrase"
+    assert f"fields.agency.note: {msg}" in problems
+    assert f"fields.title.note: {msg}" in problems
 
 
 # --- export: the licence split -------------------------------------------------------------------
@@ -179,6 +185,34 @@ def test_export_drops_quotes_and_updates_manifest(env: dict[str, Path]) -> None:
     assert (row.minutes_taken, row.labeller, row.schema_version) == ("95", "jordan", "0.2.2")
     assert head_sha in row.docs_sha256
     assert validate_golden(env["golden"]) == []
+
+
+def test_export_hashes_private_wording(env: dict[str, Path]) -> None:
+    save(env, filled(new_label(env)))
+    assert run(env, "export", TID) == 0
+    text = (env["golden"] / "labels" / f"{SAFE}.json").read_text()
+    for wording in ["Hold an example licence", "Capability", "Synthetic staff plan", "Synthetic SME participation"]:
+        assert wording not in text
+    public = PublicLabel.model_validate_json(text)
+    cfp = public.fields.conditions_for_participation.value
+    crit = public.fields.evaluation_criteria.value
+    assert cfp is not None and crit is not None
+    assert cfp[0].text_sha256 == text_hash("  hold an EXAMPLE\nlicence ")  # whitespace and case don't matter
+    assert (cfp[0].kind, cfp[0].evidence[0].page) == ("cfp", 3)
+    assert (crit[0].criterion_sha256, crit[0].rank, str(crit[0].weighting_pct)) == (text_hash("Capability"), 1, "40")
+    assert public.fields.sme_or_indigenous_provisions.value == [
+        text_hash("Synthetic SME participation plan is assessed")
+    ]
+
+
+def test_public_label_rejects_wording(env: dict[str, Path]) -> None:
+    save(env, filled(new_label(env)))
+    run(env, "export", TID)
+    out = env["golden"] / "labels" / f"{SAFE}.json"
+    data = json.loads(out.read_text())
+    data["fields"]["conditions_for_participation"]["value"][0]["text"] = "Hold an example licence"
+    out.write_text(json.dumps(data))
+    assert any("text: unknown key" in p for p in validate_golden(env["golden"]))
 
 
 def test_public_label_rejects_a_quote(env: dict[str, Path]) -> None:

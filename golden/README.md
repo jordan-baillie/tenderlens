@@ -6,13 +6,16 @@ the labelling guide (`03-labelling-guide.md` in the project knowledge). **Never 
 ## Two files per tender
 
 AusTender ToU cl. 5.4 bans reproducing tender text, so the quotes you record never enter the repo.
+Requirement, evaluation criteria and SME provision wording is near-verbatim tender text, so it stays
+private too: the public label has a sha256 of each item's normalised text (whitespace collapsed,
+case folded) in its place, plus kind, rank, weighting, page and document hash.
 
 ```mermaid
 flowchart LR
   D[tender folder<br/>your local copies] -->|new| W[data/labels/ID.work.json<br/>PRIVATE, gitignored<br/>values + file + page + quote]
   W -->|you fill it in| W
   W -->|check| W
-  W -->|export| P[golden/labels/ID.json<br/>PUBLIC, committed<br/>values + sha256 + page<br/>no quotes]
+  W -->|export| P[golden/labels/ID.json<br/>PUBLIC, committed<br/>values + sha256 + page<br/>no quotes, wording hashed]
   W -->|export| M[golden/manifest.csv<br/>hashes, labeller, minutes]
 ```
 
@@ -21,6 +24,7 @@ flowchart LR
 | Where | `data/labels/{id}.work.json` | `golden/labels/{id}.json` |
 | Git | ignored (`data/` and `*.work.json`) | committed |
 | Evidence | `file`, `page`, `source_clause`, `quote` | `doc_sha256`, `doc_role`, `page`, `source_clause`, offsets |
+| Requirement, criteria, SME wording | text | `text_sha256` / `criterion_sha256` / hash list |
 | Made by | `new`, then you | `export` only |
 
 The public model has no `quote` field and rejects unknown keys, and the tests validate every committed
@@ -59,8 +63,8 @@ value null; `ambiguous` needs a note giving both values (and the governing value
 
 - `utc` is worked out from `local` and `tz_name`; leave it out.
 - Set a `role` (rft, contract, schedule, addendum, other) in `docs` for every file you cite.
-- Notes are published: paraphrase, don't paste document text. `check` flags a quote of 30+ characters
-  inside a note.
+- Notes are published: paraphrase, don't paste document text. `check` flags a quote or private
+  wording of 30+ characters inside a note.
 - `page` is the 1-based PDF page index, not the printed footer.
 
 ## Not done yet

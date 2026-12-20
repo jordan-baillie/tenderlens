@@ -6,21 +6,25 @@ Two shapes, so the licence split (AusTender ToU cl. 5.4) is enforced by the type
   at a file by name and carries the verbatim `quote`.
 - **Public label** (`golden/labels/{id}.json`, committed). Made only by `export`. Evidence points at a
   document by sha256 and has page and offsets. The model has no `quote` field and forbids unknown
-  keys, so a public file holding a quote fails validation (and the test suite).
+  keys, so a public file holding a quote fails validation (and the test suite). Requirement,
+  criteria and SME provision wording is replaced by a sha256 of its normalised text.
 
 ```
 work label  --check-->  export  --> public label + golden/manifest.csv row
-(quotes)                 drops quotes, file -> sha256
+(quotes)                 drops quotes, file -> sha256, wording -> text hash
 ```
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
+from collections.abc import Callable
 from datetime import date as Date
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Self
+from typing import Annotated, Any, Self
 
 from pydantic import ConfigDict, Field, ValidationError, model_validator
 
@@ -143,34 +147,87 @@ class FieldLabel[V, S: (WorkSpan, PublicSpan)](Strict):
         return self
 
 
-class TenderFields[S: (WorkSpan, PublicSpan), A: (WorkAddendum, PublicAddendum)](Strict):
-    """The 22 fields of `tenders-au` v0.2.2, in schema order. Every one must be present."""
+class WorkFields(Strict):
+    """The 22 fields of `tenders-au` v0.2.2, in schema order, as you label them. Every one must be present."""
 
-    tender_id: FieldLabel[TenderId, S]
-    title: FieldLabel[str, S]
-    agency: FieldLabel[str, S]
-    approach_type: FieldLabel[_ApproachType, S]
-    closing_datetime: FieldLabel[ClosingDateTime, S]
-    question_cutoff_datetime: FieldLabel[QuestionCutoff, S]
-    lodgement: FieldLabel[Lodgement, S]
-    estimated_value: FieldLabel[EstimatedValue, S]
-    contract_term: FieldLabel[ContractTerm, S]
-    conditions_for_participation: FieldLabel[list[Requirement[S]], S]
-    mandatory_requirements: FieldLabel[list[Requirement[S]], S]
-    evaluation_criteria: FieldLabel[list[EvaluationCriterion], S]
-    insurance_requirements: FieldLabel[list[Insurance], S]
-    briefings: FieldLabel[list[Briefing], S]
-    contact: FieldLabel[Contact, S]
-    sme_or_indigenous_provisions: FieldLabel[list[str], S]
-    addenda: FieldLabel[list[A], S]
-    category_code: FieldLabel[CategoryCode, S]
-    bid_structure: FieldLabel[BidStructure, S]
-    work_location: FieldLabel[WorkLocation, S]
-    standards_referenced: FieldLabel[list[str], S]
-    licences_and_training: FieldLabel[LicencesAndTraining, S]
+    tender_id: FieldLabel[TenderId, WorkSpan]
+    title: FieldLabel[str, WorkSpan]
+    agency: FieldLabel[str, WorkSpan]
+    approach_type: FieldLabel[_ApproachType, WorkSpan]
+    closing_datetime: FieldLabel[ClosingDateTime, WorkSpan]
+    question_cutoff_datetime: FieldLabel[QuestionCutoff, WorkSpan]
+    lodgement: FieldLabel[Lodgement, WorkSpan]
+    estimated_value: FieldLabel[EstimatedValue, WorkSpan]
+    contract_term: FieldLabel[ContractTerm, WorkSpan]
+    conditions_for_participation: FieldLabel[list[Requirement[WorkSpan]], WorkSpan]
+    mandatory_requirements: FieldLabel[list[Requirement[WorkSpan]], WorkSpan]
+    evaluation_criteria: FieldLabel[list[EvaluationCriterion], WorkSpan]
+    insurance_requirements: FieldLabel[list[Insurance], WorkSpan]
+    briefings: FieldLabel[list[Briefing], WorkSpan]
+    contact: FieldLabel[Contact, WorkSpan]
+    sme_or_indigenous_provisions: FieldLabel[list[str], WorkSpan]
+    addenda: FieldLabel[list[WorkAddendum], WorkSpan]
+    category_code: FieldLabel[CategoryCode, WorkSpan]
+    bid_structure: FieldLabel[BidStructure, WorkSpan]
+    work_location: FieldLabel[WorkLocation, WorkSpan]
+    standards_referenced: FieldLabel[list[str], WorkSpan]
+    licences_and_training: FieldLabel[LicencesAndTraining, WorkSpan]
 
 
-FIELD_NAMES: list[str] = list(TenderFields.model_fields)
+# Requirement, criteria and SME wording is near-verbatim tender text, so it stays private too
+# (decision 2026-12-20). The public label carries a hash of each item's normalised text instead.
+TextHash = Annotated[str, Field(pattern=SHA256)]
+
+
+def text_hash(text: str) -> str:
+    """sha256 of the text after collapsing whitespace and casefolding, so trivial differences still match."""
+    return hashlib.sha256(" ".join(text.split()).casefold().encode("utf-8")).hexdigest()
+
+
+class PublicRequirement(Strict):
+    text_sha256: TextHash
+    kind: RequirementKind
+    evidence: list[PublicSpan] = Field(min_length=1)
+
+
+class PublicCriterion(Strict):
+    criterion_sha256: TextHash
+    rank: int | None = Field(default=None, ge=1)
+    sub_criteria_sha256: list[TextHash] = Field(default_factory=list)
+    weighting_pct: Annotated[Decimal, Field(ge=0, le=100)] | None = None
+    stage: str | None = None
+    weighted: bool | None = None
+
+
+class PublicFields(Strict):
+    """Same 22 fields, as published: no quotes, no file names, and private wording replaced by hashes."""
+
+    tender_id: FieldLabel[TenderId, PublicSpan]
+    title: FieldLabel[str, PublicSpan]
+    agency: FieldLabel[str, PublicSpan]
+    approach_type: FieldLabel[_ApproachType, PublicSpan]
+    closing_datetime: FieldLabel[ClosingDateTime, PublicSpan]
+    question_cutoff_datetime: FieldLabel[QuestionCutoff, PublicSpan]
+    lodgement: FieldLabel[Lodgement, PublicSpan]
+    estimated_value: FieldLabel[EstimatedValue, PublicSpan]
+    contract_term: FieldLabel[ContractTerm, PublicSpan]
+    conditions_for_participation: FieldLabel[list[PublicRequirement], PublicSpan]
+    mandatory_requirements: FieldLabel[list[PublicRequirement], PublicSpan]
+    evaluation_criteria: FieldLabel[list[PublicCriterion], PublicSpan]
+    insurance_requirements: FieldLabel[list[Insurance], PublicSpan]
+    briefings: FieldLabel[list[Briefing], PublicSpan]
+    contact: FieldLabel[Contact, PublicSpan]
+    sme_or_indigenous_provisions: FieldLabel[list[TextHash], PublicSpan]
+    addenda: FieldLabel[list[PublicAddendum], PublicSpan]
+    category_code: FieldLabel[CategoryCode, PublicSpan]
+    bid_structure: FieldLabel[BidStructure, PublicSpan]
+    work_location: FieldLabel[WorkLocation, PublicSpan]
+    standards_referenced: FieldLabel[list[str], PublicSpan]
+    licences_and_training: FieldLabel[LicencesAndTraining, PublicSpan]
+
+
+FIELD_NAMES: list[str] = list(WorkFields.model_fields)
+assert list(PublicFields.model_fields) == FIELD_NAMES
 
 
 # --- documents and label files -------------------------------------------------------------------
@@ -204,7 +261,7 @@ class WorkLabel(_LabelBase):
     schema_: str | None = Field(default=None, alias="$schema")
     labelling: Labelling
     docs: list[WorkDoc] = Field(min_length=1)
-    fields: TenderFields[WorkSpan, WorkAddendum]
+    fields: WorkFields
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
 
@@ -213,7 +270,7 @@ class PublicLabel(_LabelBase):
     labeller: str
     minutes_taken: int = Field(gt=0)
     docs: list[str] = Field(min_length=1, description="sha256 of every file in the pack")
-    fields: TenderFields[PublicSpan, PublicAddendum]
+    fields: PublicFields
 
 
 # --- checks --------------------------------------------------------------------------------------
@@ -257,11 +314,11 @@ def check_work(label: WorkLabel, *, for_export: bool = False) -> list[str]:
                 problems.append(f"{path}.file: set a role for {d['file']!r} in docs")
         if "quote" in d:
             quotes.append(d["quote"])
-    long_quotes = [q for q in quotes if len(q) >= NOTE_QUOTE_LIMIT]
+    long_quotes = [q for q in quotes + _private_texts(dumped["fields"]) if len(q) >= NOTE_QUOTE_LIMIT]
     for path, d in _walk(dumped["fields"], "fields"):
         note = d.get("note")
         if isinstance(note, str) and any(q in note for q in long_quotes):
-            problems.append(f"{path}.note: contains a quote; notes are published, so paraphrase")
+            problems.append(f"{path}.note: contains a quote or private wording; notes are published, so paraphrase")
     unlabelled = [n for n in FIELD_NAMES if getattr(label.fields, n).status is None]
     if for_export:
         problems += [f"fields.{n}.status: not labelled yet" for n in unlabelled]
@@ -270,8 +327,49 @@ def check_work(label: WorkLabel, *, for_export: bool = False) -> list[str]:
     return problems
 
 
+def _hide_requirements(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{"text_sha256": text_hash(i.pop("text")), **i} for i in items]
+
+
+def _hide_criteria(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for i in items:
+        i["criterion_sha256"] = text_hash(i.pop("criterion"))
+        i["sub_criteria_sha256"] = [text_hash(t) for t in i.pop("sub_criteria")]
+        out.append(i)
+    return out
+
+
+def _hide_strings(items: list[str]) -> list[str]:
+    return [text_hash(t) for t in items]
+
+
+_PRIVATE_TEXT: dict[str, Callable[[Any], Any]] = {
+    "conditions_for_participation": _hide_requirements,
+    "mandatory_requirements": _hide_requirements,
+    "evaluation_criteria": _hide_criteria,
+    "sme_or_indigenous_provisions": _hide_strings,
+}
+
+
+def _private_texts(fields: dict[str, Any]) -> list[str]:
+    """Every wording that must not be published, for the note check."""
+    texts: list[str] = []
+    for name in _PRIVATE_TEXT:
+        values = [fields[name]["value"]] + [sup["value"] for sup in fields[name]["superseded"]]
+        for v in values:
+            for item in v or []:
+                if isinstance(item, str):
+                    texts.append(item)
+                elif "text" in item:
+                    texts.append(item["text"])
+                else:
+                    texts += [item["criterion"], *item["sub_criteria"]]
+    return texts
+
+
 def to_public(label: WorkLabel) -> PublicLabel:
-    """Drop quotes, swap file names for sha256. Raises ValueError if the label isn't ready."""
+    """Drop quotes, swap file names for sha256, hash private wording. Raises ValueError if the label isn't ready."""
     problems = check_work(label, for_export=True)
     if problems:
         raise ValueError("\n".join(problems))
@@ -284,6 +382,12 @@ def to_public(label: WorkLabel) -> PublicLabel:
             if d.pop("quote", None) is not None:
                 d["doc_role"] = doc.role
                 d["char_start"] = d["char_end"] = None
+    for name, hide in _PRIVATE_TEXT.items():
+        field = fields[name]
+        if field["value"] is not None:
+            field["value"] = hide(field["value"])
+        for sup in field["superseded"]:
+            sup["value"] = hide(sup["value"])
     assert label.labelling.minutes_taken is not None
     return PublicLabel.model_validate(
         {
