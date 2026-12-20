@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
 import json
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,6 +17,7 @@ from pydantic import ValidationError
 from tenderlens.golden import manifest
 from tenderlens.golden.cli import main, validate_golden, work_label_json_schema
 from tenderlens.golden.labels import FIELD_NAMES, PublicLabel, WorkLabel, check_work, text_hash
+from tenderlens.ingest.manifest import FIELDNAMES as DL_FIELDS
 from tenderlens.ingest.manifest import sha256_file
 from tenderlens.schema.tenders_au import ClosingDateTime, QuestionCutoff
 
@@ -266,3 +271,62 @@ def test_repo_manifest_has_30_tenders_20_dev_10_test() -> None:
 def test_committed_json_schema_is_current() -> None:
     committed = json.loads((REPO / "golden" / "schema" / "work-label.schema.json").read_text())
     assert committed == work_label_json_schema(), "run: uv run tenderlens-label write-schema"
+
+
+# --- picking files from the downloader's manifest ------------------------------------------------
+
+
+def _download(root: Path, rows: list[tuple[str, str, str, bytes]]) -> Path:
+    """Fake downloader output: data root with austender/ files and manifest rows (tender_id, url, name, bytes)."""
+    folder = root / "raw" / "austender"
+    folder.mkdir(parents=True)
+    with (folder / "manifest.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(DL_FIELDS)
+        for tender_id, url, name, data in rows:
+            (folder / name).write_bytes(data)
+            sha = hashlib.sha256(data).hexdigest()
+            w.writerow(
+                [tender_id, "guid", url, name, f"austender/{name}", sha, len(data), "x", "2026-12-20T00:00:00+00:00"]
+            )
+    return folder / "manifest.csv"
+
+
+def _zip(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in files.items():
+            zf.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_new_from_download_manifest_unzips(env: dict[str, Path], tmp_path: Path) -> None:
+    inner = _zip({"contract.pdf": b"synthetic contract"})
+    pack = _zip({"Part A.pdf": b"synthetic part a", "Part C.zip": inner, "../escape.pdf": b"no", "__MACOSX/._x": b"no"})
+    man = _download(
+        tmp_path / "data",
+        [
+            (TID, "u1", "head.pdf", b"old head"),
+            (TID, "u1", "head.1a2b3c4d.pdf", b"new head"),  # same URL downloaded again: latest row wins
+            (TID, "u2", "pack.zip", pack),
+            ("OTHER-1", "u3", "other.pdf", b"another tender"),
+        ],
+    )
+    assert run(env, "new", TID, "--download-manifest", str(man)) == 0
+    docs = {d["file"]: d["sha256"] for d in json.loads(work_path(env).read_text())["docs"]}
+    assert docs == {
+        "head.1a2b3c4d.pdf": hashlib.sha256(b"new head").hexdigest(),
+        "pack.zip/Part A.pdf": hashlib.sha256(b"synthetic part a").hexdigest(),
+        "pack.zip/Part C.zip/contract.pdf": hashlib.sha256(b"synthetic contract").hexdigest(),
+    }
+    assert (env["work"] / "_extracted" / SAFE / "pack" / "Part C" / "contract.pdf").exists()
+    assert not (env["work"] / "_extracted" / SAFE / "escape.pdf").exists()
+
+
+def test_new_from_download_manifest_errors(env: dict[str, Path], tmp_path: Path) -> None:
+    man = _download(tmp_path / "data", [("OTHER-1", "u3", "other.pdf", b"another tender")])
+    assert run(env, "new", TID, "--download-manifest", str(man)) == 1  # no rows for this tender
+    man2 = _download(tmp_path / "data2", [(TID, "u1", "head.pdf", b"head")])
+    (man2.parent / "head.pdf").write_bytes(b"changed on disk")
+    assert run(env, "new", TID, "--download-manifest", str(man2)) == 1
+    assert not work_path(env).exists()

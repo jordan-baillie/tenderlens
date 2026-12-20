@@ -12,7 +12,7 @@ case folded) in its place, plus kind, rank, weighting, page and document hash.
 
 ```mermaid
 flowchart LR
-  D[tender folder<br/>your local copies] -->|new| W[data/labels/ID.work.json<br/>PRIVATE, gitignored<br/>values + file + page + quote]
+  D[download manifest<br/>or a tender folder] -->|new| W[data/labels/ID.work.json<br/>PRIVATE, gitignored<br/>values + file + page + quote]
   W -->|you fill it in| W
   W -->|check| W
   W -->|export| P[golden/labels/ID.json<br/>PUBLIC, committed<br/>values + sha256 + page<br/>no quotes, wording hashed]
@@ -33,7 +33,12 @@ label, so a quote in a public file fails CI. A work file inside `golden/` also f
 ## Label one tender
 
 ```bash
-# 1. Blank work label: identifiers and a hashed file list, no values (no model pre-fill)
+# 1. Blank work label: identifiers and a hashed file list, no values (no model pre-fill).
+#    Picks this tender's files from the downloader's data/raw/austender/manifest.csv and unzips any
+#    zips (nested zips one level down) into data/labels/_extracted/<tender>/. Inner files are listed
+#    as "<zip name>/<inner path>".
+uv run tenderlens-label new CSIRORFT2026028
+#    Or, for files you got another way: a folder holding only this tender's files, already unzipped
 uv run tenderlens-label new CSIRORFT2026028 --docs ~/tenders/CSIRORFT2026028
 
 # 2. Open data/labels/CSIRORFT2026028.work.json in VS Code (autocomplete and red squiggles come from

@@ -19,10 +19,10 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from tenderlens.golden import manifest
+from tenderlens.golden.docs import DOWNLOAD_MANIFEST, from_download_manifest, from_folder
 from tenderlens.golden.labels import (
     FIELD_NAMES,
     PublicLabel,
-    WorkDoc,
     WorkLabel,
     blank_work_label,
     check_work,
@@ -30,12 +30,10 @@ from tenderlens.golden.labels import (
     safe_id,
     to_public,
 )
-from tenderlens.ingest.manifest import sha256_file
 from tenderlens.schema.tenders_au import SCHEMA_VERSION
 
 GOLDEN = Path("golden")
 WORK_DIR = Path("data/labels")  # gitignored via data/
-SKIP_SUFFIXES = {".zip", ".part"}
 
 
 def _paths(args: argparse.Namespace) -> tuple[Path, Path, Path, Path]:
@@ -52,15 +50,6 @@ def _dump(path: Path, data: object) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def list_docs(folder: Path) -> list[WorkDoc]:
-    """Every file under the tender folder, hashed. Zips are skipped: unzip them first."""
-    docs = []
-    for p in sorted(folder.rglob("*")):
-        if p.is_file() and p.suffix.lower() not in SKIP_SUFFIXES and not p.name.startswith("."):
-            docs.append(WorkDoc(file=p.relative_to(folder).as_posix(), sha256=sha256_file(p)))
-    return docs
-
-
 def _load_work(path: Path) -> WorkLabel | list[str]:
     try:
         return WorkLabel.model_validate_json(path.read_text(encoding="utf-8"))
@@ -75,18 +64,23 @@ def cmd_new(args: argparse.Namespace) -> int:
     if out.exists():
         print(f"error: {out} already exists; not overwriting your labels", file=sys.stderr)
         return 1
-    folder = Path(args.docs)
-    docs = list_docs(folder)
+    if args.docs:
+        docs, zips = from_folder(Path(args.docs))
+        if zips:
+            print(f"note: skipped {len(zips)} zip file(s); make sure they are unzipped: {', '.join(zips)}")
+        source = args.docs
+    else:
+        docs = from_download_manifest(Path(args.download_manifest), args.tender_id, work_dir / "_extracted")
+        source = args.download_manifest
     if not docs:
-        print(f"error: no files under {folder}", file=sys.stderr)
+        print(f"error: no files found in {source}", file=sys.stderr)
         return 1
-    zips = [p.name for p in folder.rglob("*.zip")]
-    if zips:
-        print(f"note: skipped {len(zips)} zip file(s); make sure they are unzipped: {', '.join(zips)}")
     schema_ref = os.path.relpath(schema_path.resolve(), out.parent.resolve()) if schema_path.exists() else None
     label = blank_work_label(args.tender_id, docs, args.labeller, datetime.now(UTC), schema_ref)
     _dump(out, label.model_dump(mode="json", by_alias=True))
     print(f"wrote {out} ({len(docs)} files, {len(FIELD_NAMES)} blank fields). Set a role for each file you cite.")
+    if not args.docs:
+        print(f"unzipped files (to read while labelling) are under {work_dir / '_extracted' / safe_id(args.tender_id)}")
     return 0
 
 
@@ -194,7 +188,12 @@ def main(argv: list[str] | None = None) -> int:
 
     n = sub.add_parser("new", help="blank work label for one tender")
     n.add_argument("tender_id")
-    n.add_argument("--docs", required=True, help="folder holding this tender's files (unzipped)")
+    n.add_argument(
+        "--download-manifest",
+        default=str(DOWNLOAD_MANIFEST),
+        help="downloader manifest to pick this tender's files from; zips are unzipped into <work-dir>/_extracted/",
+    )
+    n.add_argument("--docs", help="instead, a folder holding only this tender's files (already unzipped)")
     n.add_argument("--labeller", default="jordan")
     n.set_defaults(func=cmd_new)
 
