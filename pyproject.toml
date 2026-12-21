@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
+    "mammoth>=1.8",
     "pydantic>=2.10",
 ]
 
@@ -47,7 +48,7 @@ plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["keyring", "playwright.*"]
+module = ["keyring", "playwright.*", "mammoth"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

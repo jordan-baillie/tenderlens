@@ -172,6 +172,15 @@ wheels = [
 ]
 
 [[package]]
+name = "cobble"
+version = "0.1.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/54/7a/a507c709be2c96e1bb6102eb7b7f4026c5e5e223ef7d745a17d239e9d844/cobble-0.1.4.tar.gz", hash = "sha256:de38be1539992c8a06e569630717c485a5f91be2192c461ea2b220607dfa78aa", size = 3805, upload-time = "2024-06-01T18:11:09.528Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d5/e1/3714a2f371985215c219c2a70953d38e3eed81ef165aed061d21de0e998b/cobble-0.1.4-py3-none-any.whl", hash = "sha256:36c91b1655e599fd428e2b95fdd5f0da1ca2e9f1abb0bc871dec21a0e78a2b44", size = 3984, upload-time = "2024-06-01T18:11:07.911Z" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -525,6 +534,18 @@ wheels = [
 ]
 
 [[package]]
+name = "mammoth"
+version = "1.13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cobble" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cb/01/a930a35bdf5701c23d54a37b3380a5f3277faf441d7ee5da29dda1e9d934/mammoth-1.13.1.tar.gz", hash = "sha256:a3f3b8e91922f3ab29b231e56df7be4a42c5a3069c603200fa3f324e02e11e70", size = 54117, upload-time = "2026-12-05T19:48:27.68Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0c/05/f387510bca370a9f1063ba63f63ac86e14b16234193b87674e1c2066e371/mammoth-1.13.1-py2.py3-none-any.whl", hash = "sha256:adfcdd5c9a47117f00738ad1bedeba4f6500c0088b02b06d41380a5c8c8b4a91", size = 55305, upload-time = "2026-12-05T19:48:26.521Z" },
+]
+
+[[package]]
 name = "more-itertools"
 version = "11.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -863,6 +884,7 @@ source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "httpx" },
+    { name = "mammoth" },
     { name = "pydantic" },
 ]
 
@@ -887,6 +909,7 @@ requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "keyring", marker = "extra == 'keyring'", specifier = ">=25.7.0" },
+    { name = "mammoth", specifier = ">=1.8" },
     { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.50" },
     { name = "pydantic", specifier = ">=2.10" },
 ]

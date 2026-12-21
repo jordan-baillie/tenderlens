@@ -30,7 +30,39 @@ flowchart LR
 The public model has no `quote` field and rejects unknown keys, and the tests validate every committed
 label, so a quote in a public file fails CI. A work file inside `golden/` also fails.
 
-## Label one tender
+## Label in your browser (easiest)
+
+```bash
+uv run tenderlens-label new CSIRORFT2026028     # once per tender
+uv run tenderlens-label serve CSIRORFT2026028   # opens http://127.0.0.1:8765/
+```
+
+```
++------------------------------------+---------------------------------+
+| [rft] Head Document.pdf  [role v]  | 1. tender id   o  2. title  o   |
+|                                    | 5. closing datetime  * ...      |  * found  o empty
+|   page 4                           |---------------------------------|
+|   ...Tenders close at 2pm...  <--  | 5. closing datetime             |
+|      select text with the mouse    | [found] [not found] [ambiguous] |
+|                                    | Value  {"local": ..., ...}      |
+| Selected: "Tenders close..." p.4   | Evidence  + Add selection       |
++------------------------------------+---------------------------------+
+```
+
+- Select text in a PDF and press **+ Add selection**: file, page and the exact quote are filled in.
+  For requirement lists, **New item from selection** makes an item with the text and its evidence.
+- Word files show as plain text with no pages: record the clause number. Spreadsheets aren't shown:
+  open them yourself and use "add by hand".
+- Every change saves to the same private work file within a second, and problems show live.
+- The timer counts active minutes only (pauses when the tab is hidden or after 5 idle minutes) and
+  fills in `minutes_taken`.
+- **Export** does the same as `tenderlens-label export`. Then commit `golden/`.
+- Local only: the server listens on 127.0.0.1 and serves only the files in the label, after checking
+  each sha256. pdf.js is fetched once from the npm registry, checked against a pinned hash, and cached
+  in `data/cache/`. Don't edit the work file in VS Code while the labeller is open: the page would
+  overwrite your edits on its next save.
+
+## Label one tender (by hand, in JSON)
 
 ```bash
 # 1. Blank work label: identifiers and a hashed file list, no values (no model pre-fill).

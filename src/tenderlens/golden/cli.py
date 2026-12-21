@@ -99,19 +99,18 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
-def cmd_export(args: argparse.Namespace) -> int:
-    man_path, labels_dir, _, work_dir = _paths(args)
+def export_label(golden: Path, work_dir: Path, tender_id: str) -> tuple[bool, list[str]]:
+    """Write the public label and update the manifest. Returns (ok, messages)."""
+    man_path, labels_dir = golden / "manifest.csv", golden / "labels"
     rows = manifest.read(man_path)
-    loaded = _load_work(_work_path(work_dir, args.tender_id))
+    loaded = _load_work(_work_path(work_dir, tender_id))
     if isinstance(loaded, list):
-        print("\n".join(f"  {p}" for p in loaded), file=sys.stderr)
-        return 1
+        return False, loaded
     row = manifest.find(rows, loaded.tender_id)
     try:
         public = to_public(loaded)
     except ValueError as e:
-        print(f"not exported, fix these first:\n{e}", file=sys.stderr)
-        return 1
+        return False, ["not exported, fix these first:", *str(e).splitlines()]
     out = labels_dir / f"{safe_id(public.tender_id)}.json"
     _dump(out, public.model_dump(mode="json"))
     row.docs_sha256 = ";".join(public.docs)
@@ -120,7 +119,37 @@ def cmd_export(args: argparse.Namespace) -> int:
     row.labelled_at = datetime.now(UTC).isoformat(timespec="seconds")
     row.schema_version = public.schema_version
     manifest.write(man_path, rows)
-    print(f"wrote {out} (no quotes) and updated {man_path}")
+    return True, [f"wrote {out} (no quotes) and updated {man_path}"]
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    ok, messages = export_label(Path(args.golden), Path(args.work_dir), args.tender_id)
+    print("\n".join(messages), file=sys.stdout if ok else sys.stderr)
+    return 0 if ok else 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from tenderlens.golden.serve import App, DocFinder, ensure_pdfjs, serve
+
+    golden, work_dir = Path(args.golden), Path(args.work_dir)
+    work_path = _work_path(work_dir, args.tender_id)
+    if not work_path.exists():
+        print(f"error: {work_path} not found; run `tenderlens-label new {args.tender_id}` first", file=sys.stderr)
+        return 1
+    finder = DocFinder(
+        tender_id=args.tender_id,
+        work_dir=work_dir,
+        docs_dir=Path(args.docs) if args.docs else None,
+        download_root=Path(args.download_manifest).parent,
+    )
+    app = App(
+        tender_id=args.tender_id,
+        work_path=work_path,
+        finder=finder,
+        pdfjs_dir=ensure_pdfjs(Path(args.cache)),
+        export=lambda: export_label(golden, work_dir, args.tender_id),
+    )
+    serve(app, args.port, open_browser=not args.no_browser)
     return 0
 
 
@@ -204,6 +233,15 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("export", help="write the public label and update the manifest")
     e.add_argument("tender_id")
     e.set_defaults(func=cmd_export)
+
+    sv = sub.add_parser("serve", help="label in your browser: documents beside the form, select text to cite it")
+    sv.add_argument("tender_id")
+    sv.add_argument("--port", type=int, default=8765)
+    sv.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    sv.add_argument("--download-manifest", default=str(DOWNLOAD_MANIFEST), help="same as for new")
+    sv.add_argument("--docs", help="the folder you gave new with --docs, if you used it")
+    sv.add_argument("--cache", default="data/cache", help="where pdf.js is cached (fetched once from npm)")
+    sv.set_defaults(func=cmd_serve)
 
     v = sub.add_parser("validate", help="check all public labels against the schema and manifest")
     v.set_defaults(func=cmd_validate)

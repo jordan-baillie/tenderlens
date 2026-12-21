@@ -1,0 +1,333 @@
+"""Local browser labeller: `tenderlens-label serve <ID>`.
+
+Shows the tender's documents next to a form for the 22 fields. Selecting text in a document fills in
+the quote, file and page. Every edit is saved to the same private work label the CLI uses, and checked
+as you go. Nothing is pre-filled and nothing leaves your machine: the server listens on 127.0.0.1 only
+and serves only the files listed in the label, after checking each one's sha256.
+
+```
+browser (127.0.0.1)  <-->  serve.py  <-->  data/labels/<ID>.work.json   (private)
+   PDF via pdf.js            |  reads ---->  data/raw/austender/...       (your downloads)
+   DOCX as HTML              |  reads ---->  data/labels/_extracted/...   (unzipped packs)
+```
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import tarfile
+import threading
+import webbrowser
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import httpx
+import mammoth
+from pydantic import ValidationError
+
+from tenderlens.golden.labels import FIELD_NAMES, DocRole, Status, WorkLabel, check_work, format_errors, safe_id
+from tenderlens.ingest.manifest import sha256_file
+from tenderlens.schema.tenders_au import ApproachType, RequirementKind
+
+# pdf.js is fetched once from the npm registry, checked against this hash, and cached under data/.
+PDFJS_VERSION = "6.5.438"
+PDFJS_URL = f"https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-{PDFJS_VERSION}.tgz"
+PDFJS_SHA512 = "vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA=="
+PDFJS_FILES = ("pdf.min.mjs", "pdf.worker.min.mjs")
+ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+
+
+def ensure_pdfjs(cache: Path, url: str = PDFJS_URL, sha512_b64: str = PDFJS_SHA512) -> Path:
+    """Download and unpack the two pdf.js files once. Raises ValueError if the download doesn't match."""
+    folder = cache / f"pdfjs-{PDFJS_VERSION}"
+    if all((folder / f).exists() for f in PDFJS_FILES):
+        return folder
+    data = httpx.get(url, follow_redirects=True, timeout=60).raise_for_status().content
+    got = base64.b64encode(hashlib.sha512(data).digest()).decode()
+    if got != sha512_b64:
+        raise ValueError(f"pdf.js download from {url} does not match its pinned sha512; not using it")
+    folder.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+        for name in PDFJS_FILES:
+            member = tf.extractfile(f"package/build/{name}")
+            if member is None:
+                raise ValueError(f"{name} missing from the pdf.js package")
+            (folder / name).write_bytes(member.read())
+    return folder
+
+
+# --- what the form needs to know about each field -------------------------------------------------
+
+_JSON_HINTS: dict[str, tuple[Any, str]] = {
+    "tender_id": ({"tender_id": None, "portal_guid": None}, "As printed in the documents."),
+    "closing_datetime": (
+        {"local": None, "tz_name": None, "tz_as_written": None},
+        "local: 2027-01-14T10:00:00 (no offset). tz_name: IANA, e.g. Australia/Canberra. utc is worked out.",
+    ),
+    "question_cutoff_datetime": (
+        {"local_date": None, "local_time": None, "tz_name": None, "tz_as_written": None, "indicative": False},
+        "local_date 2027-01-07, local_time 14:00:00 or null.",
+    ),
+    "lodgement": (
+        {"method": None, "portal": None, "url": None},
+        "method: portal/email/physical/other. portal: austender/other_url.",
+    ),
+    "estimated_value": ({"min": None, "max": None, "currency": "AUD"}, "Numbers only, as stated."),
+    "contract_term": (
+        {"basis": None, "initial_months": None, "end_date": None, "extensions": [], "arrangement": None},
+        "basis: months/until_date/duration_of_works. extensions: months in order, e.g. [12, 12]. "
+        "arrangement: contract/standing_offer/panel.",
+    ),
+    "evaluation_criteria": (
+        [{"criterion": None, "rank": None, "sub_criteria": [], "weighting_pct": None, "stage": None, "weighted": None}],
+        "One object per criterion. Weighting only if a number is stated.",
+    ),
+    "insurance_requirements": ([{"type": None, "amount": None, "currency": "AUD"}], "One object per insurance."),
+    "briefings": (
+        [
+            {
+                "kind": None,
+                "mandatory": None,
+                "datetime": None,
+                "tz_name": None,
+                "location_or_online": None,
+                "registration_deadline": None,
+                "registration_deadline_text": None,
+                "max_attendees": None,
+            }
+        ],
+        "kind: briefing/site_visit.",
+    ),
+    "contact": ({"name_or_role": None, "email": None}, "Never record phone numbers."),
+    "addenda": ([{"id": None, "date": None, "file": None}], "file: the addendum's file name, as in the file list."),
+    "bid_structure": (
+        {"consortium_allowed": None, "joint_contracting_allowed": None, "alternative_tenders_allowed": None},
+        "Each: yes/no/conditional or null.",
+    ),
+    "work_location": (
+        {"address": None, "region": None, "state": None},
+        "state: ACT/NSW/NT/QLD/SA/TAS/VIC/WA/national/overseas.",
+    ),
+    "licences_and_training": ({"items": [], "non_exhaustive": False}, "non_exhaustive: true if 'including' etc."),
+}
+
+
+def field_info() -> dict[str, dict[str, Any]]:
+    """Editor kind per field: text, enum, list (one per line), requirements, or json (with a key skeleton)."""
+    info: dict[str, dict[str, Any]] = {}
+    for name in FIELD_NAMES:
+        if name in ("title", "agency"):
+            info[name] = {"kind": "text"}
+        elif name == "category_code":
+            info[name] = {"kind": "text", "hint": "UNSPSC, 8 digits"}
+        elif name == "approach_type":
+            info[name] = {"kind": "enum", "options": [e.value for e in ApproachType]}
+        elif name in ("sme_or_indigenous_provisions", "standards_referenced"):
+            info[name] = {"kind": "list", "hint": "One per line."}
+        elif name in ("conditions_for_participation", "mandatory_requirements"):
+            info[name] = {"kind": "requirements", "options": [k.value for k in RequirementKind]}
+        else:
+            skeleton, hint = _JSON_HINTS[name]
+            info[name] = {"kind": "json", "skeleton": skeleton, "hint": hint}
+    return info
+
+
+# --- finding documents on disk ---------------------------------------------------------------------
+
+
+@dataclass
+class DocFinder:
+    """Map a file key from the label's docs list to a file on disk, checked against its sha256."""
+
+    tender_id: str
+    work_dir: Path
+    docs_dir: Path | None
+    download_root: Path  # the folder that holds manifest.csv and the downloads
+    _ok: dict[tuple[str, str], tuple[Path, int, int]] = field(default_factory=dict)  # -> path, mtime_ns, size
+
+    def candidates(self, key: str) -> list[Path]:
+        parts = PurePosixPath(key).parts
+        if ".." in parts or PurePosixPath(key).is_absolute():
+            return []
+        if self.docs_dir is not None:
+            return [self.docs_dir / key]
+        if parts[0].lower().endswith(".zip"):
+            # pack.zip/Part C.zip/x.pdf -> _extracted/<tender>/pack/Part C/x.pdf
+            dirs = [PurePosixPath(p).stem if p.lower().endswith(".zip") else p for p in parts[:-1]]
+            return [self.work_dir / "_extracted" / safe_id(self.tender_id) / Path(*dirs) / parts[-1]]
+        return [self.download_root / key]
+
+    def find(self, key: str, sha256: str) -> Path | None:
+        """Hashing big files on every request is slow, so a match is remembered until the file changes."""
+        hit = self._ok.get((key, sha256))
+        if hit is not None:
+            path, mtime, size = hit
+            st = path.stat() if path.is_file() else None
+            if st is not None and (st.st_mtime_ns, st.st_size) == (mtime, size):
+                return path
+        for path in self.candidates(key):
+            if path.is_file() and sha256_file(path) == sha256:
+                st = path.stat()
+                self._ok[(key, sha256)] = (path, st.st_mtime_ns, st.st_size)
+                return path
+        return None
+
+
+def docx_html(path: Path) -> str:
+    with path.open("rb") as f:
+        result = mammoth.convert_to_html(f)
+    return str(result.value)
+
+
+# --- HTTP ------------------------------------------------------------------------------------------
+
+
+@dataclass
+class App:
+    tender_id: str
+    work_path: Path
+    finder: DocFinder
+    pdfjs_dir: Path
+    export: Callable[[], tuple[bool, list[str]]]
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def status(self, raw: dict[str, Any]) -> dict[str, Any]:
+        """Problems now, and what still blocks export."""
+        try:
+            label = WorkLabel.model_validate(raw)
+        except ValidationError as e:
+            return {"valid": False, "problems": format_errors(e), "blockers": []}
+        now = check_work(label)
+        later = [p for p in check_work(label, for_export=True) if p not in now]
+        return {"valid": True, "problems": now, "blockers": later}
+
+    def load(self) -> dict[str, Any]:
+        data: dict[str, Any] = json.loads(self.work_path.read_text(encoding="utf-8"))
+        return data
+
+    def save(self, raw: Any) -> dict[str, Any]:
+        if not isinstance(raw, dict) or raw.get("tender_id") != self.tender_id:
+            raise ValueError("body must be this tender's work label")
+        tmp = self.work_path.with_suffix(".tmp")
+        with self.lock:
+            tmp.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            tmp.replace(self.work_path)
+        return self.status(raw)
+
+
+def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
+    index_html = resources.files("tenderlens.golden").joinpath("web/index.html").read_bytes()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - quiet by default
+            pass
+
+        def _send(self, code: int, body: bytes, ctype: str) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, data: Any, code: int = 200) -> None:
+            self._send(code, json.dumps(data).encode(), "application/json")
+
+        def _error(self, code: HTTPStatus, msg: str) -> None:
+            self._json({"error": msg}, code)
+
+        def _host_ok(self) -> bool:
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            if host not in ALLOWED_HOSTS:  # blocks DNS rebinding from other sites
+                self._error(HTTPStatus.FORBIDDEN, "local use only")
+                return False
+            return True
+
+        def do_GET(self) -> None:  # noqa: N802
+            if not self._host_ok():
+                return
+            path = self.path.split("?", 1)[0]
+            if path == "/":
+                self._send(200, index_html, "text/html; charset=utf-8")
+            elif path.startswith("/static/") and path.removeprefix("/static/") in PDFJS_FILES:
+                body = (app.pdfjs_dir / path.removeprefix("/static/")).read_bytes()
+                self._send(200, body, "text/javascript")
+            elif path == "/api/label":
+                raw = app.load()
+                self._json(
+                    {
+                        "label": raw,
+                        "status": app.status(raw),
+                        "fields": field_info(),
+                        "roles": [r.value for r in DocRole],
+                        "statuses": [s.value for s in Status],
+                    }
+                )
+            elif path.startswith("/api/doc/"):
+                self._doc(path.removeprefix("/api/doc/"))
+            else:
+                self._error(HTTPStatus.NOT_FOUND, "not found")
+
+        def _doc(self, index: str) -> None:
+            docs = app.load().get("docs", [])
+            if not index.isdigit() or int(index) >= len(docs):
+                self._error(HTTPStatus.NOT_FOUND, "no such document")
+                return
+            doc = docs[int(index)]
+            path = app.finder.find(doc["file"], doc["sha256"])
+            if path is None:
+                self._error(HTTPStatus.NOT_FOUND, f"{doc['file']}: not found on disk, or its hash changed")
+            elif path.suffix.lower() == ".pdf":
+                self._send(200, path.read_bytes(), "application/pdf")
+            elif path.suffix.lower() == ".docx":
+                self._send(200, docx_html(path).encode(), "text/html; charset=utf-8")
+            else:
+                self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, f"open {path} yourself; add evidence by hand")
+
+        def _body(self) -> Any:
+            length = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(length) or b"null")
+
+        def do_PUT(self) -> None:  # noqa: N802
+            if not self._host_ok():
+                return
+            if self.path != "/api/label":
+                self._error(HTTPStatus.NOT_FOUND, "not found")
+                return
+            try:
+                self._json(app.save(self._body()))
+            except ValueError as e:
+                self._error(HTTPStatus.BAD_REQUEST, str(e))
+
+        def do_POST(self) -> None:  # noqa: N802
+            if not self._host_ok():
+                return
+            if self.path != "/api/export":
+                self._error(HTTPStatus.NOT_FOUND, "not found")
+                return
+            ok, messages = app.export()
+            self._json({"ok": ok, "messages": messages})
+
+    return Handler
+
+
+def serve(app: App, port: int, open_browser: bool = True) -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    print(f"labelling {app.tender_id} at {url}  (Ctrl+C to stop; edits save to {app.work_path})")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        server.server_close()
