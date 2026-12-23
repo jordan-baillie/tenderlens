@@ -3,7 +3,7 @@
   "pack": "tenders-au",
   "tender_id": "10033557",
   "labeller": "jordan",
-  "minutes_taken": 12,
+  "minutes_taken": 13,
   "docs": [
     "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
     "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa",
@@ -782,7 +782,7 @@
           "char_end": null
         }
       ],
-      "note": "Twelve items come from the minimum content and format table. The five aircraft items are labelled mandatory in Part A2 but are worded as duties of the successful tenderer, so check whether to keep them. The legal entity and whole-of-services items are unlabelled but failing them rules out the bid. The tax record item overlaps with a condition for participation.",
+      "note": "Twelve items are the Part B2 minimum content and format table, checked complete. The five aircraft items are kept: Part A2 calls them mandatory, though they are worded as duties of the successful tenderer. The legal entity and whole-of-services items are unlabelled but failing them rules out the bid. The tax record item overlaps with a condition for participation. The late tender rule (Part B1 3.6) is left out; closing time and lodgement cover it.",
       "superseded": []
     },
     "evaluation_criteria": {
@@ -1197,7 +1197,7 @@
           "char_end": null
         }
       ],
-      "note": "The CASA manuals are compulsory; the ASA standard is encouraged but optional. The Protective Security Policy Framework and the Information Security Manual are also cited, but as policies rather than standards.",
+      "note": "No AS, AS/NZS or ISO numbers appear in any document. Both are kept because Part A2 lists both under its heading for standards. The CASA manuals are compulsory; the ASA standard is encouraged but optional. The Protective Security Policy Framework and the Information Security Manual are also cited, but as policies rather than standards.",
       "superseded": []
     },
     "licences_and_training": {
