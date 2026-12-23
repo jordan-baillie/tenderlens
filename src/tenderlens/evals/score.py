@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any
@@ -69,6 +69,9 @@ class _Match:
     ok: bool
     parts: dict[str, bool] = field(default_factory=dict)
     fuzzy: float | None = None
+
+
+Pairs = Sequence[tuple[int, int]]  # (label item, output item) positions
 
 
 def norm(text: str) -> str:
@@ -198,8 +201,12 @@ def _f1(matched: int, gold: int, pred: int) -> float:
     return 2 * matched / (gold + pred)
 
 
-def _score_list(name: str, gold: list[_Item], pred: list[_Item]) -> dict[str, Any]:
+def _score_list(name: str, gold: list[_Item], pred: list[_Item], judged: Pairs) -> dict[str, Any]:
     pairs = _pair(gold, pred)
+    for g, p in judged:
+        if g in {i for i, _ in pairs} or p in {j for _, j in pairs}:
+            raise ValueError(f"{name}: judged match ({g}, {p}) uses an item that is already matched")
+        pairs.append((g, p))
     details = [d for d, _ in gold[0].details]
     parts = {d: all(gold[g].details[k] == pred[p].details[k] for g, p in pairs) for k, d in enumerate(details)}
     f1 = _f1(len(pairs), len(gold), len(pred))
@@ -216,15 +223,16 @@ def _score_list(name: str, gold: list[_Item], pred: list[_Item]) -> dict[str, An
         kinds = sorted({str(i.details[0][1]) for i in gold})
         out["by_kind"] = {}
         for kind in kinds:
-            of_kind = [[i for i in items if i.details[0][1] == kind] for items in (gold, pred)]
-            out["by_kind"][kind] = _f1(len(_pair(*of_kind)), len(of_kind[0]), len(of_kind[1]))
+            want = (("kind", kind),)
+            matched = sum(gold[g].details == pred[p].details == want for g, p in pairs)
+            out["by_kind"][kind] = _f1(matched, *(sum(i.details == want for i in side) for side in (gold, pred)))
     return out
 
 
 # --- a whole document ----------------------------------------------------------------------------
 
 
-def _score_field(name: str, label: Any, result: Any, notice_given: bool) -> FieldScore:
+def _score_field(name: str, label: Any, result: Any, notice_given: bool, judged: Pairs) -> FieldScore:
     gold, answer = label.value, result.value
     if name == "tender_id" and gold is not None and not notice_given:
         gold = gold.model_copy(update={"portal_guid": None})
@@ -242,15 +250,22 @@ def _score_field(name: str, label: Any, result: Any, notice_given: bool) -> Fiel
         return FieldScore(correct=result.status is label.status and not answer, **common)
     if name in LIST_FIELDS:
         return FieldScore(
-            **_score_list(name, _items(name, gold, hashed=True), _items(name, answer, hashed=False)), **common
+            **_score_list(name, _items(name, gold, hashed=True), _items(name, answer, hashed=False), judged), **common
         )
     if answer is None:
         return FieldScore(correct=False, **common)
     m = _SCALAR[name](gold, answer)
-    return FieldScore(correct=m.ok, parts=m.parts, fuzzy=m.fuzzy, **common)
+    return FieldScore(correct=m.ok or bool(judged), parts=m.parts, fuzzy=m.fuzzy, **common)
 
 
-def score_document(label: PublicLabel, output: Extraction, *, notice_given: bool) -> dict[str, FieldScore]:
+def score_document(
+    label: PublicLabel, output: Extraction, *, notice_given: bool, judged: Mapping[str, Pairs] | None = None
+) -> dict[str, FieldScore]:
+    """`judged` adds matches the LLM judge made between leftovers, by field. A title or agency is item 0."""
     if label.tender_id != output.tender_id:
         raise ValueError(f"label is for {label.tender_id!r}, output is for {output.tender_id!r}")
-    return {n: _score_field(n, getattr(label.fields, n), getattr(output.fields, n), notice_given) for n in FIELD_NAMES}
+    extra = judged or {}
+    return {
+        n: _score_field(n, getattr(label.fields, n), getattr(output.fields, n), notice_given, extra.get(n, ()))
+        for n in FIELD_NAMES
+    }

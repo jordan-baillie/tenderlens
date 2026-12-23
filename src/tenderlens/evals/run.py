@@ -19,16 +19,14 @@ from typing import Any, Literal
 
 from pydantic import Field, ValidationError
 
+from tenderlens.evals.errors import EvalError
+from tenderlens.evals.judge import CHECK_FILE, JUDGE_FILE, Agreement, JudgeFile, agreement_from
 from tenderlens.evals.metrics import Estimate, Summary, percentile, summarise
 from tenderlens.evals.score import LIST_FIELDS, FieldScore, score_document
 from tenderlens.golden import manifest
 from tenderlens.golden.labels import FIELD_NAMES, PublicLabel, format_errors, safe_id
 from tenderlens.schema.extraction import Extraction
 from tenderlens.schema.tenders_au import SCHEMA_VERSION, Strict
-
-
-class EvalError(Exception):
-    """The run can't be scored as asked. The message says why, one problem per line."""
 
 
 class Bootstrap(Strict):
@@ -59,6 +57,23 @@ def load_config(path: Path) -> RunConfig:
 
 
 @dataclass(frozen=True)
+class LoadedRun:
+    labels: dict[str, PublicLabel]
+    outputs: dict[str, Extraction]  # same tenders
+    stamps: dict[str, str]  # tender -> sha256 of its label and output files together
+    not_labelled: list[str]
+    golden_sha256: str
+
+
+@dataclass(frozen=True)
+class Judged:
+    model: str
+    prompt_version: str
+    summary: Summary
+    agreement: Agreement | None  # null until someone has checked decisions by hand
+
+
+@dataclass(frozen=True)
 class RunResult:
     config: RunConfig
     summary: Summary
@@ -66,9 +81,10 @@ class RunResult:
     not_labelled: list[str]
     golden_sha256: str  # of the labels scored against, so a label fix shows up as a different golden set
     usage: dict[str, Any]
+    judged: Judged | None
 
 
-def _same_model(a: str, b: str) -> bool:
+def same_model(a: str, b: str) -> bool:
     """True for a name and its dated version, e.g. `x-5` and `x-5-20261101`."""
     return a == b or a.startswith(f"{b}-20") or b.startswith(f"{a}-20")
 
@@ -88,12 +104,14 @@ def _usage(outputs: dict[str, Extraction]) -> dict[str, Any]:
     }
 
 
-def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = False) -> RunResult:
+def load_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = False) -> LoadedRun:
+    """Every label in the split with its output, or an EvalError listing everything wrong."""
     if config.split == "test" and not release:
         raise EvalError("the test set runs once, for a release: pass --release if this is that run")
     split = [r.tender_id for r in manifest.read(golden / "manifest.csv") if r.split == config.split]
     problems: list[str] = []
     labels: dict[str, PublicLabel] = {}
+    raws: dict[str, bytes] = {}
     prefilled_by: set[str] = set()
     digest = hashlib.sha256()
     for path in sorted((golden / "labels").glob("*.json")):
@@ -107,6 +125,7 @@ def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fa
             prefilled_by.add(label.prefill.model)
         if label.tender_id in split:
             labels[label.tender_id] = label
+            raws[label.tender_id] = raw
             digest.update(hashlib.sha256(raw).digest())
     if not labels:
         problems.append(f"no {config.split} tenders are labelled yet")
@@ -118,7 +137,8 @@ def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fa
             problems.append(f"{tid}: no output at {path}")
             continue
         try:
-            out = Extraction.model_validate_json(path.read_bytes())
+            raw = path.read_bytes()
+            out = Extraction.model_validate_json(raw)
         except ValidationError as e:
             problems += [f"{path}: {p}" for p in format_errors(e)]
             continue
@@ -131,10 +151,11 @@ def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fa
                 f"{tid}: output used prompt version {out.usage.prompt_version}, not {config.prompt_version}"
             )
         outputs[tid] = out
+        raws[tid] += raw
 
     if not config.prefill_reference:
         for model in sorted({config.model} | {o.usage.model for o in outputs.values()}):
-            if any(_same_model(model, p) for p in prefilled_by):
+            if any(same_model(model, p) for p in prefilled_by):
                 problems.append(
                     f"{model} pre-filled the golden labels, so its scores would be inflated; "
                     "set prefill_reference = true to score it as a flagged reference"
@@ -142,14 +163,43 @@ def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fa
     if problems:
         raise EvalError("\n".join(problems))
 
-    documents = {t: score_document(labels[t], outputs[t], notice_given=config.notice_given) for t in outputs}
-    return RunResult(
-        config=config,
-        summary=summarise(documents, config.bootstrap.seed, config.bootstrap.resamples),
-        documents=documents,
+    return LoadedRun(
+        labels=labels,
+        outputs=outputs,
+        stamps={t: hashlib.sha256(raws[t]).hexdigest() for t in outputs},
         not_labelled=[t for t in split if t not in labels],
         golden_sha256=digest.hexdigest(),
-        usage=_usage(outputs),
+    )
+
+
+def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = False) -> RunResult:
+    run = load_run(config, golden, runs, release=release)
+    given, boot = config.notice_given, config.bootstrap
+    documents = {t: score_document(run.labels[t], o, notice_given=given) for t, o in run.outputs.items()}
+    judged = None
+    path = runs / config.run_id / JUDGE_FILE
+    if path.exists():
+        judge = JudgeFile.model_validate_json(path.read_bytes())
+        if judge.stamps != run.stamps:
+            raise EvalError(f"{path} was made from other labels or outputs: run the judge again, or delete it")
+        after = {
+            t: score_document(run.labels[t], o, notice_given=given, judged=judge.matches.get(t))
+            for t, o in run.outputs.items()
+        }
+        judged = Judged(
+            judge.model,
+            judge.prompt_version,
+            summarise(after, boot.seed, boot.resamples),
+            agreement_from(runs / config.run_id / CHECK_FILE, path, boot.seed, boot.resamples),
+        )
+    return RunResult(
+        config=config,
+        summary=summarise(documents, boot.seed, boot.resamples),
+        documents=documents,
+        not_labelled=run.not_labelled,
+        golden_sha256=run.golden_sha256,
+        usage=_usage(run.outputs),
+        judged=judged,
     )
 
 
@@ -173,6 +223,28 @@ _NAMES = {
 }
 
 
+def _judged_lines(j: Judged) -> list[str]:
+    f1, accuracy = j.summary.overall["list_f1"], j.summary.overall["field_accuracy"]
+    lines = [
+        f"| List F1, with the judge ({j.model}) | {_pct(f1)} | {f1.n} |",
+        f"| Field accuracy, with the judge | {_pct(accuracy)} | {accuracy.n} |",
+        "",
+    ]
+    a = j.agreement
+    if a is None:
+        return [*lines, "The judge is not checked against a person yet, so don't quote the judged numbers."]
+    kappa = "n/a" if a.kappa is None else f"{a.kappa:.2f}"
+    if a.kappa_low is not None and a.kappa_high is not None:
+        kappa += f" ({a.kappa_low:.2f} to {a.kappa_high:.2f})"
+    same, different = a.said_same, a.said_different
+    return [
+        *lines,
+        f"Judge against a person: kappa {kappa} on {a.decisions} decisions. The person agreed with "
+        f"{same['agreed']} of {same['checked']} judged the same and {different['agreed']} of "
+        f"{different['checked']} judged different. The sample is weighted towards matches and near misses.",
+    ]
+
+
 def render_summary(r: RunResult) -> str:
     s, c, u = r.summary, r.config, r.usage
     lines = [f"# {c.run_id}", ""]
@@ -192,6 +264,8 @@ def render_summary(r: RunResult) -> str:
     cost, p50, p95 = u["cost_usd_per_document"], u["latency_s_p50"], u["latency_s_p95"]
     lines.append(f"| Cost per document | {'n/a' if cost is None else f'US${cost:.3f}'} | {len(r.documents)} |")
     lines.append(f"| Latency p50 / p95 | {'n/a' if p50 is None else f'{p50:.0f}s / {p95:.0f}s'} | {len(r.documents)} |")
+    if r.judged:
+        lines += _judged_lines(r.judged)
     lines += ["", "| Where the field appears | Field accuracy | List F1 |", "|---|---|---|"]
     where = {"notice": "On the notice too", "sometimes": "Sometimes on the notice", "documents": "Documents only"}
     lines += [f"| {where[t]} | {_pct(m['field_accuracy'])} | {_pct(m['list_f1'])} |" for t, m in s.tiers.items()]
@@ -227,6 +301,14 @@ def store(r: RunResult, results: Path, *, overwrite: bool = False) -> Path:
         "split": split,
         "usage": r.usage,
         **asdict(r.summary),
+        "judge": None
+        if r.judged is None
+        else {
+            "model": r.judged.model,
+            "prompt_version": r.judged.prompt_version,
+            "agreement": r.judged.agreement and asdict(r.judged.agreement),
+            **asdict(r.judged.summary),
+        },
         "documents": {t: {n: asdict(s) for n, s in d.items()} for t, d in r.documents.items()},
     }
     (out / "config.json").write_text(r.config.model_dump_json(indent=2) + "\n", encoding="utf-8")

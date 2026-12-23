@@ -14,13 +14,32 @@ golden/labels/{id}.json  ---------------+              (public: right or wrong p
 The output format is `src/tenderlens/schema/extraction.py`. Per-field rules are in
 `src/tenderlens/evals/score.py`.
 
+## The LLM judge
+
+The exact rules run first. The judge then sees only the leftovers in fields that hold wording (the
+requirement, criteria, SME, insurance, standards and licence lists, plus title and agency) and pairs up
+items that say the same thing. It isn't told which list is the label, and it never decides numbers, dates
+or amounts. It needs your private work labels, so run it where `data/labels/` is.
+
+```bash
+uv run tenderlens-eval judge evals/configs/my-run.toml --model <model>   # shows the cost, asks first
+uv run tenderlens-eval judge-check evals/configs/my-run.toml             # you answer y or n, 100 times
+uv run tenderlens-eval score evals/configs/my-run.toml --overwrite       # exact and judged numbers, and kappa
+```
+
+- The judge must be a different model from the one it scores. Prefer one that didn't pre-fill the labels.
+- `judge-check` hides the judge's answer. Half the sample is pairs it matched, half is its closest
+  misses, because unrelated pairs are easy and would inflate agreement. Stop with `q` and carry on later.
+- Don't quote judged numbers until you've done the check. The summary says so until then.
+- For later runs, `-n` sets a smaller spot check (the plan is 10% of decisions).
+
 ## Reading the results
 
 - **Field accuracy** covers the 14 single-value fields. The 8 list fields get precision, recall and F1.
 - **Not-found accuracy** is how often the model says "not there" when the label does. An invented list
   counts here, not in F1.
 - **Requirement, criteria and SME F1 is a floor.** Public labels hold a hash of the wording, so an item
-  counts only if the wording is identical apart from spacing and case. The LLM judge will score the rest.
+  counts only if the wording is identical apart from spacing and case. The LLM judge scores the rest.
 - **Work location** is scored on states. The region is free text, so its match is logged only.
 - **Fields found only on the notice** (usually `category_code`) aren't scored unless `notice_given = true`.
 - **Quote verification** uses the pipeline's own check of each quote against the document.
