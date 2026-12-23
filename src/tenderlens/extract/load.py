@@ -3,6 +3,9 @@
 A document's text is its page texts joined with a form feed. `char_start` and `char_end` in the output
 index into that string, so they only mean something for the same `TEXT_VERSION`.
 
+A spreadsheet's visible sheets are its pages, numbered from 1, with cells separated by tabs. Hidden
+sheets are left out and reported: they are usually template workings, and a reader doesn't see them.
+
 PDF pages with almost no text are rendered and read with Tesseract. If Tesseract isn't installed the
 page stays empty and the gap is reported, never hidden.
 """
@@ -15,12 +18,14 @@ import json
 import shutil
 import subprocess
 import unicodedata
+import warnings as pywarnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from importlib.metadata import version
 from pathlib import Path
 
+import openpyxl
 import pypdfium2 as pdfium
 
 from tenderlens.golden.docs import from_download_manifest
@@ -32,7 +37,7 @@ PAGE_BREAK = "\f"
 MIN_PAGE_CHARS = 20  # fewer than this and the page is treated as scanned
 OCR_DPI = 200
 OCR_MAX_PIXELS = 25_000_000  # drawings can be A0; scale them down rather than run out of memory
-TEXT_VERSION = f"pypdf-{version('pypdf')}+mammoth-{version('mammoth')}+ocr{OCR_DPI}"
+TEXT_VERSION = f"pypdf-{version('pypdf')}+mammoth-{version('mammoth')}+ocr{OCR_DPI}+sheets1"
 
 
 @dataclass(frozen=True)
@@ -152,20 +157,50 @@ def fill_scanned_pages(path: Path, pages: list[Page]) -> tuple[list[Page], list[
     return out, warnings
 
 
+def _cell(value: object) -> str:
+    # Unfilled pricing templates are mostly calculated zeros; they say nothing and cost tokens.
+    return "" if value is None or value == 0 else str(value).strip()
+
+
+def read_sheets(path: Path) -> tuple[list[Page], list[str]]:
+    with pywarnings.catch_warnings():
+        pywarnings.simplefilter("ignore")  # openpyxl warns about styling it can't keep
+        book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        pages: list[Page] = []
+        hidden: list[str] = []
+        for number, sheet in enumerate(book.worksheets, 1):
+            if sheet.sheet_state != "visible":
+                hidden.append(sheet.title)
+                continue
+            lines = [f"[Sheet: {sheet.title}]"]
+            for row in sheet.iter_rows(values_only=True):
+                line = "\t".join(c for c in map(_cell, row) if c)
+                # Blank template rows repeat the same few words; keep one of each run.
+                if any(ch.isalpha() for ch in line) and line != lines[-1]:
+                    lines.append(line)
+            pages.append(Page(number, "\n".join(lines)))
+    finally:
+        book.close()
+    return pages, [f"hidden sheet(s) left out: {', '.join(hidden)}"] if hidden else []
+
+
 def read_document(path: Path, file: str, sha256: str, cache: Path | None) -> Document | str:
     """The document, or the reason it can't be used. Text is cached by file hash and TEXT_VERSION."""
-    if path.suffix.lower() not in (".pdf", ".docx"):
-        return "not a PDF or Word file"
+    is_sheet = path.suffix.lower() in (".xlsx", ".xlsm")
+    if not is_sheet and path.suffix.lower() not in (".pdf", ".docx"):
+        return "not a PDF, Word or Excel file"
     ocr = "tess" if shutil.which("tesseract") else "no-tess"
     cached = cache / f"{sha256}.{TEXT_VERSION}.{ocr}.json" if cache else None
     if cached and cached.exists():
         raw = json.loads(cached.read_text(encoding="utf-8"))
         return Document(file, sha256, [Page(p, t) for p, t in raw["pages"]], raw["warnings"])
     try:
-        pages = read_pages(path) or []
+        pages, warnings = read_sheets(path) if is_sheet else (read_pages(path) or [], [])
         # A stray form feed inside a page would look like a page break.
         pages = [Page(p.page, p.text.replace(PAGE_BREAK, " ")) for p in pages]
-        pages, warnings = fill_scanned_pages(path, pages)
+        if not is_sheet:
+            pages, warnings = fill_scanned_pages(path, pages)
     except Exception as e:  # one broken file shouldn't lose the tender; the reason is recorded
         return f"could not read text ({type(e).__name__})"
     if not any(p.text.strip() for p in pages):

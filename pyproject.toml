@@ -8,6 +8,7 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
     "mammoth>=1.8",
+    "openpyxl>=3.1.5",
     "pillow>=13.0.0",
     "pydantic>=2.10",
     "pypdf>=5",
@@ -56,7 +57,7 @@ plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["keyring", "playwright.*", "mammoth", "pypdfium2"]
+module = ["keyring", "playwright.*", "mammoth", "pypdfium2", "openpyxl"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

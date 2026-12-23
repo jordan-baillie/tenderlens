@@ -97,12 +97,12 @@ uv run pytest -q && uv run ruff check . && uv run mypy
 
 ## Extraction pipeline
 
-Reads a tender's PDF and Word files, asks a model for the 22 schema fields with quotes, and checks
+Reads a tender's PDF, Word and Excel files, asks a model for the 22 schema fields with quotes, and checks
 every quote against the document text.
 
 ```mermaid
 flowchart LR
-  D[PDF / Word files] --> T[text by page<br/>OCR for scanned pages]
+  D[PDF / Word / Excel files] --> T[text by page<br/>OCR for scanned pages]
   T --> C[split only if the pack<br/>is too long for one call]
   C --> M[model<br/>cached, cost logged]
   M --> Q{quote in the<br/>document?}
@@ -128,4 +128,4 @@ Each run writes `data/runs/{run_id}/` (private: it holds quotes): `config.json`,
 - Re-running is free for calls already cached. `--fresh` ignores the cache, for noise runs.
 - It refuses the held-out test split without `--allow-test`, and refuses the model that pre-filled the labels.
 - Model fallbacks are off, so a refusal counts as an error instead of another model's answer.
-- Spreadsheets aren't read. `documents.json` lists them, and requirements that exist only there are missed.
+- For a spreadsheet, `page` is the sheet number. Hidden sheets are left out and listed in `documents.json`.

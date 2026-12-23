@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import openpyxl
 import pypdfium2 as pdfium
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -348,6 +349,26 @@ def test_missing_tesseract_is_reported(scanned_pdf: Path, monkeypatch: pytest.Mo
     )
 
 
+def test_spreadsheet_sheets_are_pages_and_hidden_ones_are_reported(tmp_path: Path) -> None:
+    book = openpyxl.Workbook()
+    first = book.active
+    assert first is not None
+    first.title = "Cover"
+    first.append(["Pricing schedule"])
+    book.create_sheet("Lists").append(["secret"])
+    book["Lists"].sheet_state = "hidden"
+    needs = book.create_sheet("Requirements")
+    for row in (["1.1", "The system must log access", None, 0], [0, 0], ["Item", 0], ["Item", 0], [1.5, 2]):
+        needs.append(row)
+    book.save(tmp_path / "a.xlsx")
+    doc = load.read_document(tmp_path / "a.xlsx", "a.xlsx", "f" * 64, None)
+    assert isinstance(doc, Document) and doc.warnings == ["hidden sheet(s) left out: Lists"]
+    assert [p.page for p in doc.pages] == [1, 3]
+    assert doc.pages[1].text == "[Sheet: Requirements]\n1.1\tThe system must log access\nItem"
+    hit = doc.locate("1.1 The system must log access", 3)
+    assert hit is not None and hit.page == 3
+
+
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     from tenderlens.golden import manifest
@@ -357,10 +378,10 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     pdf.new_page(200, 200)
     (tmp_path / "T_1").mkdir()
     pdf.save(tmp_path / "T_1" / "blank.pdf")
-    (tmp_path / "T_1" / "prices.xlsx").write_bytes(b"x")
+    (tmp_path / "T_1" / "plan.dwg").write_bytes(b"x")
     monkeypatch.setattr(load, "read_pages", lambda p: HEAD.pages)
     lines = ["tender_id,rel_path,filename,sha256"]
-    for name in ("blank.pdf", "prices.xlsx"):
+    for name in ("blank.pdf", "plan.dwg"):
         lines.append(f"T/1,T_1/{name},{name},{sha256_file(tmp_path / 'T_1' / name)}")
     (tmp_path / "inventory.csv").write_text("\n".join(lines) + "\n")
     rows = [
@@ -393,7 +414,7 @@ def test_cli_run_writes_outputs_and_a_second_run_is_free(project: Path, monkeypa
     ]
     assert outs[0].fields == outs[1].fields and [o.usage.cached for o in outs] == [False, True]
     documents = json.loads((project / "data/runs/r1/documents.json").read_text())
-    assert documents["T/1"]["skipped"] == {"T_1/prices.xlsx": "not a PDF or Word file"}
+    assert documents["T/1"]["skipped"] == {"T_1/plan.dwg": "not a PDF, Word or Excel file"}
 
 
 @pytest.mark.parametrize(
@@ -420,11 +441,11 @@ def test_downloaded_pack_is_found_through_its_manifest_and_zips(
     archive = root / "austender" / "pack.zip"
     with zipfile.ZipFile(archive, "w") as zf:
         zf.writestr("Part A.pdf", b"pdf")
-        zf.writestr("prices.xlsx", b"x")
+        zf.writestr("plan.dwg", b"x")
     (root / "austender" / "manifest.csv").write_text(
         f"tender_id,url,filename,path,sha256\nT/1,u,pack.zip,austender/pack.zip,{sha256_file(archive)}\n"
     )
     monkeypatch.setattr(load, "read_pages", lambda p: HEAD.pages)
     pack = load.pack_from_downloads(root / "austender" / "manifest.csv", "T/1", tmp_path / "data" / "labels", None)
     assert [d.file for d in pack.docs] == ["pack.zip/Part A.pdf"]
-    assert pack.skipped == {"pack.zip/prices.xlsx": "not a PDF or Word file"}
+    assert pack.skipped == {"pack.zip/plan.dwg": "not a PDF, Word or Excel file"}
