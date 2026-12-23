@@ -8,6 +8,7 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
     "mammoth>=1.8",
+    "opentelemetry-api>=1.44",
     "pillow>=13.0.0",
     "pydantic>=2.10",
     "pypdf>=5",
@@ -23,6 +24,15 @@ browser = [
 ]
 prefill = [
     "anthropic>=1.0",
+]
+service = [
+    "anthropic>=1.0",
+    "fastapi>=0.168",
+    "google-auth>=2.50",
+    "opentelemetry-exporter-otlp-proto-http>=1.44",
+    "opentelemetry-sdk>=1.44",
+    "requests>=2.32",
+    "uvicorn>=0.58",
 ]
 
 [project.scripts]
@@ -56,7 +66,7 @@ plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["keyring", "playwright.*", "mammoth", "pypdfium2"]
+module = ["google.*", "keyring", "playwright.*", "mammoth", "pypdfium2"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

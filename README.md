@@ -91,8 +91,17 @@ file; only values, hashes and pages are committed. See [golden/README.md](golden
 ## Development
 
 ```bash
-uv sync
+uv sync --extra prefill --extra service
 uv run pytest -q && uv run ruff check . && uv run mypy
+```
+
+## Extraction service
+
+The same pipeline as a private Cloud Run service, with the documents in a private bucket and traces in
+Cloud Trace. Setup commands and costs: [infra/README.md](infra/README.md). To run it locally on `data/`:
+
+```bash
+uv sync --extra service && uv run uvicorn --factory tenderlens.api:from_env --port 8080
 ```
 
 ## Extraction pipeline

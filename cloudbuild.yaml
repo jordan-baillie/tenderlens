@@ -1,0 +1,7 @@
+# Builds the image on Google's machines, so Docker isn't needed locally. Used from infra/README.md.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --build-arg, COMMIT=$_COMMIT, -t, $_IMAGE, .]
+images: [$_IMAGE]
+options:
+  logging: CLOUD_LOGGING_ONLY
