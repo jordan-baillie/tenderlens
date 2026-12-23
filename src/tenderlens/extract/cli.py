@@ -44,6 +44,19 @@ def _summary(result: Extraction) -> str:
     )
 
 
+def _failures(result: Extraction) -> list[str]:
+    """Why each failed field failed, without quoting the documents."""
+    lines = []
+    for name in type(result.fields).model_fields:
+        field = getattr(result.fields, name)
+        if field.verdict is Verdict.failed:
+            missing = sum(s.char_start is None for s in field.evidence)
+            lines.append(
+                f"  {name}: {field.error or (f'{missing} quote(s) not found' if missing else 'no usable evidence')}"
+            )
+    return lines
+
+
 def _write_problems(path: Path, problems: dict[str, Log]) -> None:
     """Replace the entries of the tenders just run. A run can be resumed a few tenders at a time, so keep the rest."""
     old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
@@ -143,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{pack.tender_id}: {type(result).__name__}: {result}", file=sys.stderr)
                 continue
             done += 1
-            print(_summary(result), flush=True)
+            print("\n".join([_summary(result), *_failures(result)]), flush=True)
             if not result.usage.cached:
                 spent += result.usage.cost_usd or 0.0
     _write_problems(run_dir / "problems.jsonl", problems)

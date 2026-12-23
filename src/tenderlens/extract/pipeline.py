@@ -256,7 +256,7 @@ def _extract_chunk(
     results: dict[str, Result] = {}
     problems: dict[str, str] = {}
 
-    def parse(entries: dict[str, dict[str, Any]]) -> None:
+    def parse(entries: dict[str, dict[str, Any]], step: str) -> None:
         for name, entry in entries.items():
             found: Log = []
             try:
@@ -268,7 +268,7 @@ def _extract_chunk(
             log.extend({"tender_id": pack.tender_id, "step": step, "field": name, **f} for f in found)
 
     entries = _entries(data)
-    parse(entries)
+    parse(entries, step)
     if problems:
         broken = [entries[n] for n in problems]
         system = f"{load_prompt(REPAIR_VERSION).strip()}\n\n{field_shapes()}"
@@ -278,7 +278,10 @@ def _extract_chunk(
         fixed = _ask(client, fix, pack.tender_id, f"{step}-repair", calls)
         if isinstance(fixed, dict):
             # A repair may only fix format. "Not found" here would turn a failure into an answer.
-            parse({n: e for n, e in _entries(fixed).items() if n in problems and e.get("status") != Status.not_found})
+            parse(
+                {n: e for n, e in _entries(fixed).items() if n in problems and e.get("status") != Status.not_found},
+                f"{step}-repair",
+            )
     for name in FIELD_NAMES:
         if name not in results:
             results[name] = _error(name, problems.get(name, "field missing from the reply"))

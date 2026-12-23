@@ -218,6 +218,23 @@ def test_bad_format_is_repaired_once(tmp_path: Path) -> None:
     assert (out.usage.input_tokens, out.usage.output_tokens) == (2000, 200)
 
 
+def test_failures_say_why_without_quoting_the_documents(tmp_path: Path) -> None:
+    invented = entry("title", "found", "Widget Supply", ("RFT.pdf", 1, "Widgets for all"))
+    out = run(tmp_path, Script(answer(invented, entry("agency", "found", "A"), leave_out=("contact",))))
+    assert cli._failures(out) == [
+        "  title: 1 quote(s) not found",
+        "  agency: no usable evidence",
+        "  contact: field missing from the reply",
+    ]
+
+
+def test_problem_log_separates_first_answers_from_repairs(tmp_path: Path) -> None:
+    log: pipeline.Log = []
+    client = Client(Script(answer(BAD), answer(BAD)), tmp_path / "cache", tmp_path / "calls.jsonl")
+    extract(client, Settings("claude-haiku-5-5"), Pack("T-1", [HEAD, ADD], {}), None, log)
+    assert [e["step"] for e in log] == ["extract-1/1", "extract-1/1-repair"]
+
+
 def test_a_repair_cannot_turn_a_failure_into_not_found(tmp_path: Path) -> None:
     f = run(tmp_path, Script(answer(BAD), answer())).fields.closing_datetime
     assert f.status is None and f.error and f.verdict is Verdict.failed
