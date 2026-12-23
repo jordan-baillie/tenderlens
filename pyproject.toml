@@ -26,6 +26,7 @@ prefill = [
 [project.scripts]
 tenderlens-austender = "tenderlens.ingest.cli:main"
 tenderlens-label = "tenderlens.golden.cli:main"
+tenderlens-eval = "tenderlens.evals.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
