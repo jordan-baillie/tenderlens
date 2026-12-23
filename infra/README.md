@@ -115,21 +115,23 @@ auth $URL/health                                       # {"status":"ok",...}
 auth $URL/rss-check                                    # can Cloud Run read the AusTender feed?
 ```
 
-If `/rss-check` says `"reachable": false`, AusTender blocks Google's network. That is the answer: run
-the daily watch from a laptop, or ask Finance to allow it. Don't work around it.
+AusTender blocked Google's network when this was tested on 2026-12-23 (`"reachable": false`, status
+403), so the daily watch runs from a laptop unless Finance allows it. Don't work around it.
 
 Then run one real tender (10033557, a dev tender, about 2 MB). This is the first step with a model
 charge: about US$0.02 on Haiku 5.5.
 
 ```bash
-uv run python -c "
+python3 -c "
 import csv
 for r in csv.DictReader(open('data/raw/austender/manifest.csv')):
-    if r['tender_id'] == '10033557': print('data/raw/' + r['path'])" | sort -u \
-  | gcloud storage cp --read-paths-from-stdin gs://tenderlens-518613-data/raw/austender/
+    if r['tender_id'] == '10033557': print('data/raw/' + r['path'])" | sort -u > /tmp/files.txt
+wc -l /tmp/files.txt   # should be 5
+gcloud storage cp --read-paths-from-stdin gs://tenderlens-518613-data/raw/austender/ < /tmp/files.txt
 gcloud storage cp data/raw/austender/manifest.csv gs://tenderlens-518613-data/raw/austender/
 auth $URL/extract --max-time 1800 -H 'Content-Type: application/json' \
   -d '{"tender_id": "10033557", "model": "claude-haiku-5-5"}' > data/first-cloud-run.json
+head -c 200 data/first-cloud-run.json; echo   # should start with {"run_id"
 ```
 
 See its trace at https://console.cloud.google.com/traces/explorer?project=tenderlens-518613.
