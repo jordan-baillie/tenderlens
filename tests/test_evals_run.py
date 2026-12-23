@@ -95,6 +95,32 @@ def test_stored_results_hold_no_model_text_or_quotes(env: Path) -> None:
     assert secret not in stored and "synthetic quote" not in stored
 
 
+def test_citations_the_pipeline_repaired_are_shown_beside_quote_verification(env: Path) -> None:
+    log = [
+        {"tender_id": "SYN/1", "field": "title", "problem": "wrong file, corrected"},
+        {"tender_id": "SYN/2", "field": "title", "problem": "wrong file, corrected"},
+        {
+            "tender_id": "SYN/1",
+            "field": "mandatory_requirements",
+            "problem": "item had no evidence, found by its wording",
+        },
+        {"tender_id": "SYN/1", "field": "title", "problem": "quote not found", "evidence": "Verbatim wording"},
+        {"tender_id": "SYN/3", "field": "title", "problem": "wrong file, corrected"},  # not scored
+    ]
+    (env / "runs" / "syn-run" / "problems.jsonl").write_text("".join(json.dumps(e) + "\n" for e in log))
+    assert run(env) == 0
+    assert scores(env)["citations"] == {"quotes": 40, "wrong_file_corrected": 2, "found_by_wording": 1}
+    summary = (env / "results" / "syn-run" / "summary.md").read_text()
+    assert "2 of 40 quotes were cited to the wrong file" in summary
+    assert "Verbatim wording" not in summary + json.dumps(scores(env))
+
+
+def test_a_run_without_a_problem_log_says_so(env: Path) -> None:
+    assert run(env) == 0
+    assert scores(env)["citations"] is None
+    assert "no problem log" in (env / "results" / "syn-run" / "summary.md").read_text()
+
+
 def test_same_inputs_give_the_same_file(env: Path) -> None:
     assert run(env) == 0
     first = scores(env)

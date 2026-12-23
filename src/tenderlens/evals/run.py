@@ -81,6 +81,7 @@ class RunResult:
     not_labelled: list[str]
     golden_sha256: str  # of the labels scored against, so a label fix shows up as a different golden set
     usage: dict[str, Any]
+    citations: dict[str, int] | None  # null if the run has no problem log
     judged: Judged | None
 
 
@@ -101,6 +102,19 @@ def _usage(outputs: dict[str, Extraction]) -> dict[str, Any]:
         "cost_usd_per_document": sum(costs) / len(costs) if len(costs) == len(used) else None,
         "latency_s_p50": percentile(latencies, 0.50),
         "latency_s_p95": percentile(latencies, 0.95),
+    }
+
+
+def _citations(log: Path, outputs: dict[str, Extraction]) -> dict[str, int] | None:
+    """How often the pipeline fixed a citation itself. Those quotes verify, but the model got the source wrong."""
+    if not log.exists():
+        return None
+    entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+    problems = [e["problem"] for e in entries if e["tender_id"] in outputs]
+    return {
+        "quotes": sum(len(getattr(o.fields, n).evidence) for o in outputs.values() for n in FIELD_NAMES),
+        "wrong_file_corrected": problems.count("wrong file, corrected"),
+        "found_by_wording": problems.count("item had no evidence, found by its wording"),
     }
 
 
@@ -199,6 +213,7 @@ def score_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fa
         not_labelled=run.not_labelled,
         golden_sha256=run.golden_sha256,
         usage=_usage(run.outputs),
+        citations=_citations(runs / config.run_id / "problems.jsonl", run.outputs),
         judged=judged,
     )
 
@@ -277,6 +292,15 @@ def render_summary(r: RunResult) -> str:
         else:
             lines.append(f"| {n} | {_pct(m['accuracy'])} | | | {m['accuracy'].n} |")
     notes = []
+    if r.citations is None:
+        notes.append("This run has no problem log, so citations the pipeline repaired can't be counted.")
+    else:
+        fixed = r.citations
+        notes.append(
+            f"Quote verification counts repaired citations as found: {fixed['wrong_file_corrected']} of "
+            f"{fixed['quotes']} quotes were cited to the wrong file and moved, and {fixed['found_by_wording']} "
+            "items gave no quote and were matched on their own wording."
+        )
     if s.out_of_scope:
         left = ", ".join(f"{n} ({k})" for n, k in s.out_of_scope.items())
         notes.append(f"Not scored because the answer is only on the notice: {left}.")
@@ -300,6 +324,7 @@ def store(r: RunResult, results: Path, *, overwrite: bool = False) -> Path:
         "golden_sha256": r.golden_sha256,
         "split": split,
         "usage": r.usage,
+        "citations": r.citations,
         **asdict(r.summary),
         "judge": None
         if r.judged is None
