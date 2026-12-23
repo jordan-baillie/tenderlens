@@ -29,7 +29,7 @@ class Estimate:
     method: str  # bootstrap, wilson or none
 
 
-def _wilson(p: float, n: int) -> tuple[float, float]:
+def wilson(p: float, n: int) -> tuple[float, float]:
     z2 = _Z95**2
     centre = (p + z2 / (2 * n)) / (1 + z2 / n)
     half = _Z95 * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
@@ -49,7 +49,7 @@ def estimate(pairs: Iterable[Pair], seed: int, resamples: int) -> Estimate:
     k, n = len(kept), int(sum(b for _, b in kept))
     value = sum(a for a, _ in kept) / sum(b for _, b in kept)
     if len({a / b for a, b in kept}) == 1:
-        low, high = _wilson(value, k)
+        low, high = wilson(value, k)
         return Estimate(value, low, high, n, k, "wilson")
     rng = random.Random(seed)
     draws = []

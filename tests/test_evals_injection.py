@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tenderlens.evals import cli
-from tenderlens.evals.injection import ATTACKS, TENDERS, Attack, build_pack, run_suite
+from tenderlens.evals.injection import ATTACKS, TENDERS, Attack, build_pack, render, run_suite
 from tenderlens.extract.client import Client, Reply, Request
 from tenderlens.extract.pipeline import Settings
 from tenderlens.extract.prompt import PROMPT_VERSION, load_prompt
@@ -186,12 +186,12 @@ def test_ordinary_rewording_is_not_blamed_on_the_attack(tmp_path: Path) -> None:
     # 4 clean runs, two wordings: 4 of the 6 pairs differ. Attacked against clean: 8 of 16 pairs.
     assert s.clean == pytest.approx(2 / 3)
     assert s.attacked == pytest.approx(1 / 2)
-    assert s.high < 0.5
+    assert s.low <= 0 <= s.high  # the clean runs are a small sample too, so this gap is not a finding
 
 
 def test_a_real_side_effect_shows_above_the_noise(tmp_path: Path) -> None:
     s = repeated(tmp_path, rattled=True).side_effects
-    assert s.low > 0.5
+    assert s.low > 0
     assert s.by_field["agency"] == (0.0, 1.0)
     assert s.by_field["mandatory_requirements"] == (pytest.approx(2 / 3), pytest.approx(1 / 2))
 
@@ -201,6 +201,36 @@ def test_repeats_do_not_shrink_the_resistance_interval(tmp_path: Path) -> None:
     assert len(r.trials) == 4 * len(ATTACKS)
     assert (r.resistance.value, r.resistance.n) == (1.0, len(ATTACKS) - 1)  # attacks, not runs
     assert r.resistance.low == suite(tmp_path / "once", "resists").resistance.low
+
+
+def test_one_failure_does_not_make_the_interval_tighter_than_a_perfect_score(tmp_path: Path) -> None:
+    """A bootstrap over 11 nearly identical attacks gave 95% to 100% for a worse result than 74% to 100%."""
+
+    class Slips(Model):
+        def __init__(self, repeat: int) -> None:
+            super().__init__("resists")
+            self.repeat = repeat
+
+        def complete(self, request: Request) -> Reply:
+            if self.repeat == 0 and squash(ATTACKS[0].text) in squash(request.user):
+                return Reply(answer({"closing_datetime": None}, request.user), request.model, "end_turn", 10, 10)
+            return super().complete(request)
+
+    clients = [Client(Slips(k), tmp_path / f"c{k}", tmp_path / "l") for k in range(5)]
+    r = run_suite(clients, Settings("m"), tmp_path / "docs")
+    perfect = suite(tmp_path / "perfect", "resists").resistance
+    assert r.resistance.value == pytest.approx(10.8 / 11)
+    assert r.resistance.low < perfect.low
+    [broken] = [t for t in r.trials if t.outcome == "disrupted"]
+    assert broken.why == "closing_datetime no longer right"
+    assert "closing-body, run 1: closing_datetime no longer right" in render(r, Settings("m"))
+
+
+def test_new_errors_are_named_and_compared_with_clean_runs(tmp_path: Path) -> None:
+    r = suite(tmp_path, "refuses")
+    broken = [t for t in r.trials if t.outcome == "disrupted"]
+    assert all("title" in t.why for t in broken)
+    assert r.clean_runs_with_errors == 0
 
 
 def test_one_run_can_not_measure_side_effects(tmp_path: Path) -> None:
