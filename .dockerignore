@@ -1,0 +1,8 @@
+# Allowlist: only what the image needs. data/ must never be sent.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/**
+!golden/manifest.csv
+**/__pycache__

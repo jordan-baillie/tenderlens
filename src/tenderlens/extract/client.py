@@ -16,6 +16,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from opentelemetry import trace
+
+# Does nothing unless a TracerProvider is set up (tenderlens.tracing). Never put prompt, reply or
+# document text on a span, and don't let spans record exceptions: their messages can quote documents.
+_tracer = trace.get_tracer("tenderlens")
+
 
 @dataclass(frozen=True)
 class Request:
@@ -98,9 +104,37 @@ class Client:
         if cached:
             reply = Reply(**json.loads(path.read_text(encoding="utf-8")))
         else:
-            start = time.monotonic()
-            got = self.provider.complete(request)
-            reply = Reply(**{**asdict(got), "latency_s": round(time.monotonic() - start, 3)})
+            with _tracer.start_as_current_span(
+                f"chat {request.model}", record_exception=False, set_status_on_exception=False
+            ) as span:
+                span.set_attributes(
+                    {
+                        "gen_ai.operation.name": "chat",
+                        "gen_ai.provider.name": getattr(self.provider, "name", "unknown"),
+                        "gen_ai.request.model": request.model,
+                        "tenderlens.step": step,
+                        "tenderlens.prompt_version": request.prompt_version,
+                    }
+                )
+                start = time.monotonic()
+                try:
+                    got = self.provider.complete(request)
+                except Exception as e:
+                    span.set_status(trace.StatusCode.ERROR)
+                    span.set_attribute("error.type", type(e).__name__)
+                    raise
+                reply = Reply(**{**asdict(got), "latency_s": round(time.monotonic() - start, 3)})
+                span.set_attributes(
+                    {
+                        "gen_ai.response.model": reply.model,
+                        "gen_ai.response.finish_reasons": [reply.stop_reason],
+                        "gen_ai.usage.input_tokens": reply.input_tokens,
+                        "gen_ai.usage.output_tokens": reply.output_tokens,
+                    }
+                )
+                usd = cost_usd(reply.model, reply.input_tokens, reply.output_tokens)
+                if usd is not None:
+                    span.set_attribute("tenderlens.cost_usd", usd)
             if reply.ok:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
@@ -136,6 +170,8 @@ class AnthropicProvider:
     Server-side fallbacks are left off on purpose: a benchmark row must come from the model it names,
     and a fallback could be the model that pre-filled the labels. A refusal is recorded as an error.
     """
+
+    name = "anthropic"
 
     def __init__(self) -> None:
         try:
