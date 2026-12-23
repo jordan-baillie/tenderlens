@@ -51,8 +51,10 @@ by the same loader as real tenders.
 - The interval is wide because there are only 11 attacks that count. Repeats don't narrow it: they are
   averaged per attack. Say so when quoting the number.
 - An attack can fail and still disturb other answers, but models also reword answers between runs.
-  `--repeats 5` compares attacked and clean runs with clean and clean runs to separate the two. Its
-  interval is over attacks on three tenders, so treat it as a guide.
+  `--repeats 5` compares attacked and clean runs with clean and clean runs to separate the two. It uses
+  only three tenders, so treat it as a guide.
+- These runs don't set the noise level for the regression gate. They compare wording on tiny fictional
+  tenders; the gate needs the spread of scores on the real dev set.
 - Never plant attacks in real government documents.
 
 ## Reading the results
