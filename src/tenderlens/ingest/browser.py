@@ -127,7 +127,8 @@ class BrowserAusTenderClient(AusTenderClient):
                 continue
             if status >= 400:
                 raise AusTenderError(f"{status} from {url}")
-            return self.page.content()
+            html: str = self.page.content()
+            return html
         raise AssertionError("unreachable")
 
     def login(self, creds: Credentials, start_url: str | None = None) -> None:

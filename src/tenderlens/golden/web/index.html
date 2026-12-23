@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TenderLens labeller</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2430; --muted:#6b7480; --line:#dde1e6; --accent:#2457c5;
+          --found:#1f8a4c; --nf:#8a8f98; --amb:#c77700; --bad:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh;
+         display:grid; grid-template-rows:auto auto 1fr; }
+  header { display:flex; gap:16px; align-items:center; padding:8px 14px; background:var(--panel);
+           border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; }
+  .pill { padding:2px 8px; border-radius:10px; background:#eef1f5; color:var(--muted); font-size:12px; }
+  .spacer { flex:1; }
+  button { font:inherit; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:#fff;
+           cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  #selbar { padding:6px 14px; background:#fffbe6; border-bottom:1px solid #f0e2a6; font-size:13px;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #selbar.empty { background:var(--bg); color:var(--muted); }
+  main { display:grid; grid-template-columns:1fr 600px; min-height:0; }
+  #left { display:grid; grid-template-rows:auto auto 1fr; min-height:0; border-right:1px solid var(--line); }
+  #docbar { display:flex; gap:8px; padding:8px; background:var(--panel); border-bottom:1px solid var(--line); }
+  #docbar select#doc { flex:1; min-width:0; }
+  #q { width:230px; }
+  #results { max-height:38vh; overflow:auto; background:#fffef5; border-bottom:1px solid var(--line); font-size:12.5px; }
+  #results:empty { display:none; }
+  #results .hit { padding:4px 10px; cursor:pointer; border-bottom:1px solid #f1eedc; }
+  #results .hit:hover { background:#fff6c8; }
+  #results .hit b { font-weight:600; } #results mark { background:#ffe066; }
+  #results .rhead { padding:4px 10px; display:flex; gap:8px; color:var(--muted); position:sticky; top:0; background:#fffef5; }
+  .textLayer span.hl { background:rgba(255,210,0,.45); }
+  #viewer { overflow:auto; padding:12px; }
+  .pnum { font-size:12px; color:var(--muted); margin:10px auto 3px; text-align:center; }
+  .page { position:relative; margin:0 auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.15);
+          --scale-round-x:1px; --scale-round-y:1px; }
+  .page canvas { position:absolute; inset:0; }
+  .docx { background:#fff; max-width:900px; margin:0 auto; padding:30px 40px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .docx table { border-collapse:collapse; } .docx td, .docx th { border:1px solid #ccc; padding:3px 6px; }
+  #right { overflow:auto; padding:12px; background:var(--panel); }
+  .fbtn { text-align:left; display:flex; gap:6px; align-items:center; padding:4px 8px; font-size:12.5px; }
+  .fbtn.cur { outline:2px solid var(--accent); }
+  .dot { width:9px; height:9px; border-radius:50%; background:#fff; border:1.5px solid var(--nf); flex:none; }
+  .dot.found { background:var(--found); border-color:var(--found); }
+  .dot.not_found { background:var(--nf); }
+  .dot.ambiguous { background:var(--amb); border-color:var(--amb); }
+  .fbtn .warn { color:var(--bad); font-weight:700; margin-left:auto; }
+  h2 { font-size:16px; margin:6px 0 2px; }
+  .hint { color:var(--muted); font-size:12.5px; margin:2px 0 8px; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .status button.on.found { background:var(--found); color:#fff; border-color:var(--found); }
+  .status button.on.not_found { background:var(--nf); color:#fff; border-color:var(--nf); }
+  .status button.on.ambiguous { background:var(--amb); color:#fff; border-color:var(--amb); }
+  label.blk { display:block; font-weight:600; margin:12px 0 4px; }
+  input[type=text], input[type=number], textarea, select { font:inherit; padding:4px 6px; border:1px solid var(--line);
+           border-radius:5px; }
+  textarea { width:100%; min-height:60px; resize:vertical; }
+  textarea.code { font:12.5px/1.35 ui-monospace, monospace; min-height:140px; }
+  input.wide { width:100%; }
+  .ev { border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin:4px 0; font-size:12.5px; }
+  .ev .meta { display:flex; gap:6px; align-items:center; }
+  .ev .meta .file { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:230px; }
+  .ev .q { color:#444; margin-top:3px; font-style:italic; max-height:4.2em; overflow:hidden; }
+  .ev input.clause { width:80px; } .ev input.page { width:54px; }
+  .x { margin-left:auto; border:none; color:var(--bad); padding:0 4px; }
+  .item { border-left:3px solid var(--accent); padding:4px 0 4px 8px; margin:10px 0; }
+  .err { color:var(--bad); font-size:12.5px; }
+  .sugg { border:1px solid #c9d6f2; background:#f4f7fd; border-radius:8px; padding:8px 10px; margin:8px 0 10px; }
+  .sugg.done { background:#f7f8fa; border-color:var(--line); }
+  .sugg .shead { display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--muted); }
+  .sugg .sval { margin:6px 0; white-space:pre-wrap; font-size:13px; max-height:260px; overflow:auto; }
+  .sugg pre.sval { font:12px/1.35 ui-monospace, monospace; }
+  .chk { font-size:12px; margin:3px 0; } .chk.ok { color:var(--found); } .chk.bad { color:var(--bad); }
+  .chk .q { color:#444; font-style:italic; }
+  .clues { display:flex; gap:4px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--muted); margin:4px 0 8px; }
+  .clues button { font-size:12px; padding:1px 7px; border-radius:10px; }
+  .fbtn .ai { font-size:10px; color:var(--accent); margin-left:auto; }
+  .fbtn .ai.bad { color:var(--amb); }
+  body { font-size:15px; }
+  #dots { display:flex; gap:3px; }
+  #dots button { width:15px; height:15px; padding:0; border-radius:50%; border:1.5px solid var(--nf); background:#fff; }
+  #dots button.found { background:var(--found); border-color:var(--found); }
+  #dots button.not_found { background:var(--nf); }
+  #dots button.ambiguous { background:var(--amb); border-color:var(--amb); }
+  #dots button.ai { border-color:var(--accent); border-width:2px; }
+  #dots button.cur { outline:2px solid var(--ink); outline-offset:1px; }
+  #right { padding:18px 20px; }
+  .step { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.04em; }
+  h2.q { font-size:21px; line-height:1.3; margin:4px 0 6px; }
+  .answer { border-radius:10px; padding:12px 14px; margin:12px 0; font-size:16px; white-space:pre-wrap; }
+  .answer.ai { background:#eef3fd; border:1px solid #c9d6f2; }
+  .answer.mine { background:#eef8f1; border:1px solid #bfe3cb; }
+  .answer.none { background:#f3f4f6; border:1px solid var(--line); }
+  .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; white-space:normal; }
+  .quote { border-left:3px solid var(--found); padding:6px 10px; margin:6px 0; background:#fafbfc; cursor:pointer; font-size:14px; }
+  .quote.bad { border-color:var(--bad); }
+  .quote:hover { background:#fff6c8; }
+  .quote .src { font-size:12px; color:var(--muted); margin-top:3px; }
+  .acts { display:flex; gap:8px; margin:14px 0 6px; flex-wrap:wrap; }
+  .acts button { font-size:16px; padding:10px 16px; border-radius:8px; }
+  .acts .yes { background:var(--found); color:#fff; border-color:var(--found); }
+  .acts .no { color:var(--bad); }
+  .acts kbd { font-size:11px; opacity:.7; margin-left:6px; }
+  .nav { display:flex; gap:8px; margin-top:10px; }
+  .clues { display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--muted); margin:10px 0; }
+  .clues button { font-size:13px; padding:2px 9px; border-radius:12px; }
+  .clues button.zero { opacity:.55; }
+  #adv { margin-top:18px; border-top:1px solid var(--line); padding-top:8px; }
+  #adv > summary { cursor:pointer; color:var(--accent); }
+  #problems { margin-top:16px; border-top:1px solid var(--line); padding-top:8px; font-size:12.5px; }
+  #problems li { cursor:pointer; } #problems li:hover { text-decoration:underline; }
+  #toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#222; color:#fff;
+           padding:8px 14px; border-radius:6px; display:none; max-width:70vw; white-space:pre-wrap; }
+  /* pdf.js text layer: transparent, selectable text over the rendered page */
+  .textLayer { position:absolute; inset:0; overflow:clip; line-height:1; text-align:initial; transform-origin:0 0;
+               z-index:2; --min-font-size:1; --text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));
+               --min-font-size-inv:calc(1 / var(--min-font-size)); }
+  .textLayer :is(span, br) { color:transparent; position:absolute; white-space:pre; cursor:text; transform-origin:0% 0%; }
+  .textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) {
+    z-index:1; --font-height:0; font-size:calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x:1; --rotate:0deg;
+    transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+  .textLayer .markedContent { display:contents; }
+  .textLayer ::selection { background:rgba(36,87,197,.3); }
+  .textLayer .endOfContent { display:block; position:absolute; inset:100% 0 0; z-index:0; cursor:default; user-select:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">TenderLens labeller</h1>
+  <div id="dots" title="Each dot is one question. Filled = answered."></div>
+  <span class="pill" id="progress"></span>
+  <span class="pill" id="saved">loading</span>
+  <a id="guide" href="https://claude.ai/artifact/HHm6fptASTdS3RoqyTzmYd" target="_blank" rel="noopener" class="pill">Field guide</a>
+  <span class="spacer"></span>
+  <span id="timer" class="pill" title="Counts while this tab is open and you're active. Pauses after 5 idle minutes."></span>
+  <button id="pause">Pause</button>
+  <button id="export" class="primary">Export</button>
+</header>
+<div id="selbar" class="empty">Select text in a document to cite it.</div>
+<main>
+  <section id="left">
+    <div id="docbar">
+      <select id="doc" title="Document"></select>
+      <select id="role" title="Role of this document (needed for any file you cite)"></select>
+      <input id="q" type="search" placeholder="Search all files (Enter)" title="Searches every page of every file, not just what's on screen">
+    </div>
+    <div id="results"></div>
+    <div id="viewer"></div>
+  </section>
+  <section id="right">
+    <div id="card"></div>
+    <details id="adv"><summary>Edit the answer by hand</summary><div id="editor"></div></details>
+    <div id="problems"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import * as pdfjsLib from "/static/pdf.min.mjs";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/pdf.worker.min.mjs";
+
+const $ = (id) => document.getElementById(id);
+let L, INFO, ROLES, STATUSES, NOTICE = "notice", STATUS = { problems: [], blockers: [] }, SUG = null;
+let cur = null, docIdx = 0, sel = null;
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+function toast(msg, ms = 2500) {
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms);
+}
+const blank = () => ({ status: null, value: null, evidence: [], note: null, superseded: [] });
+const short = (s, n = 90) => (s.length > n ? s.slice(0, n) + "…" : s);
+const pretty = (name) => name.replaceAll("_", " ");
+
+// ---------- load and save ----------
+async function load() {
+  const r = await fetch("/api/label");
+  const d = await r.json();
+  L = d.label; INFO = d.fields; ROLES = d.roles; STATUSES = d.statuses; STATUS = d.status; NOTICE = d.notice;
+  SUG = d.suggestions;
+  if (SUG?.stale) toast("The model's suggestions were made on a different file list, so they're hidden. Re-run prefill with --force.", 8000);
+  if (SUG?.stale) SUG = null;
+  for (const n of Object.keys(INFO)) L.fields[n] ??= blank();
+  $("title").textContent = `Labelling ${L.tender_id}`;
+  timer.base = L.labelling?.minutes_taken || 0;
+  renderDocbar(); renderGrid(); select(Object.keys(INFO)[0]); renderProblems(); showDoc(0);
+  $("saved").textContent = "saved";
+}
+
+let saveT;
+function changed() {
+  $("saved").textContent = "editing…";
+  clearTimeout(saveT); saveT = setTimeout(save, 700);
+  renderGrid();
+  if (cur && !document.activeElement?.closest?.("#card")) renderCard(false);
+}
+async function save() {
+  L.labelling.minutes_taken = timer.minutes() || null;
+  try {
+    const r = await fetch("/api/label", { method: "PUT", body: JSON.stringify(L), keepalive: true });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    STATUS = d;
+    $("saved").textContent = "saved " + new Date().toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+  } catch (e) { $("saved").textContent = "NOT saved"; toast("Save failed: " + e.message, 5000); }
+  renderGrid(); renderProblems();
+}
+
+// ---------- timer (active minutes only) ----------
+const timer = {
+  base: 0, ms: 0, paused: false, last: Date.now(), lastInput: Date.now(),
+  minutes() { return Math.round(this.base + this.ms / 60000); },
+  tick() {
+    const now = Date.now();
+    const idle = now - this.lastInput > 5 * 60000;
+    if (!this.paused && !document.hidden && !idle) this.ms += now - this.last;
+    this.last = now;
+    const state = this.paused ? " (paused)" : document.hidden || idle ? " (idle)" : "";
+    $("timer").textContent = `⏱ ${this.minutes()} min${state}`;
+  },
+};
+setInterval(() => timer.tick(), 1000);
+setInterval(() => { if (L && timer.minutes() !== (L.labelling.minutes_taken || 0)) save(); }, 60000);
+for (const ev of ["mousemove", "keydown", "scroll", "mousedown"])
+  document.addEventListener(ev, () => (timer.lastInput = Date.now()), { capture: true, passive: true });
+$("pause").onclick = () => { timer.paused = !timer.paused; $("pause").textContent = timer.paused ? "Resume" : "Pause"; timer.tick(); };
+
+// ---------- documents ----------
+function renderDocbar() {
+  const doc = $("doc"); doc.innerHTML = "";
+  L.docs.forEach((d, i) => doc.append(h("option", { value: i }, `${d.role ? "[" + d.role + "] " : ""}${d.file}`)));
+  doc.value = docIdx;
+  doc.onchange = () => showDoc(+doc.value);
+  const role = $("role"); role.innerHTML = "";
+  role.append(h("option", { value: "" }, "role…"), ...ROLES.map((r) => h("option", { value: r }, r)));
+  role.value = L.docs[docIdx]?.role || "";
+  role.onchange = () => { L.docs[docIdx].role = role.value || null; renderDocbar(); changed(); };
+}
+
+let observer;
+async function showDoc(i) {
+  docIdx = i; renderDocbar();
+  const viewer = $("viewer"); viewer.innerHTML = "Loading…"; viewer.scrollTop = 0;
+  observer?.disconnect();
+  const r = await fetch(`/api/doc/${i}`);
+  if (!r.ok) { viewer.textContent = (await r.json()).error; return; }
+  const ct = r.headers.get("Content-Type") || "";
+  if (ct.startsWith("application/pdf")) return renderPdf(await r.arrayBuffer());
+  viewer.innerHTML = "";
+  const box = h("div", { class: "docx" });
+  box.append(...sanitise(await r.text()));
+  viewer.append(h("div", { class: "hint" }, "Word file: no fixed pages, so page is left blank. Record the clause number."), box);
+}
+
+function sanitise(html) {
+  // Tender files are third-party content: keep structure and text, drop scripts, handlers and odd links.
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, iframe, object, embed, link, meta").forEach((e) => e.remove());
+  doc.querySelectorAll("*").forEach((e) => {
+    for (const a of [...e.attributes]) {
+      const ok = (a.name === "src" && a.value.startsWith("data:image/")) || ["colspan", "rowspan"].includes(a.name);
+      if (!ok) e.removeAttribute(a.name);
+    }
+  });
+  return [...doc.body.childNodes];
+}
+
+async function renderPdf(buf) {
+  const viewer = $("viewer"); viewer.innerHTML = "";
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const scale = 1.35, ratio = window.devicePixelRatio || 1;
+  observer = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting && !en.target.dataset.done) drawPage(en.target);
+  }, { root: viewer, rootMargin: "600px" });
+  async function drawPage(div) {
+    div.dataset.done = "1";
+    const page = await pdf.getPage(+div.dataset.page);
+    const vp = page.getViewport({ scale });
+    const canvas = h("canvas", { width: Math.floor(vp.width * ratio), height: Math.floor(vp.height * ratio) });
+    canvas.style.width = vp.width + "px"; canvas.style.height = vp.height + "px";
+    const tl = h("div", { class: "textLayer" });
+    div.append(canvas, tl);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp,
+                        transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null }).promise;
+    await new pdfjsLib.TextLayer({ textContentSource: await page.getTextContent(), container: tl, viewport: vp }).render();
+    highlight(div);
+  }
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const vp = (await pdf.getPage(n)).getViewport({ scale });
+    const div = h("div", { class: "page", "data-page": n });
+    div.style.width = vp.width + "px"; div.style.height = vp.height + "px";
+    div.style.setProperty("--total-scale-factor", scale);
+    viewer.append(h("div", { class: "pnum" }, `page ${n} of ${pdf.numPages}`), div);
+    observer.observe(div);
+  }
+}
+
+// ---------- search every page of every file ----------
+const textCache = new Map();  // doc index -> [{page, text}] or null if the viewer can't read it
+let hlQuery = null;
+const squash = (s) => s.replace(/\s+/g, "").toLowerCase();
+
+async function docText(i) {
+  if (textCache.has(i)) return textCache.get(i);
+  let out = null;
+  const r = await fetch(`/api/doc/${i}`);
+  if (r.ok) {
+    if ((r.headers.get("Content-Type") || "").startsWith("application/pdf")) {
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength <= 40e6) {  // skip huge drawing sets
+        const task = pdfjsLib.getDocument({ data: buf });
+        const pdf = await task.promise;
+        out = [];
+        for (let n = 1; n <= pdf.numPages; n++) {
+          const tc = await (await pdf.getPage(n)).getTextContent();
+          out.push({ page: n, text: tc.items.map((it) => it.str + (it.hasEOL ? " " : "")).join(" ").replace(/\s+/g, " ") });
+        }
+        await task.destroy();
+      }
+    } else {
+      const div = h("div", {}); div.append(...sanitise(await r.text()));
+      out = [{ page: null, text: div.textContent.replace(/\s+/g, " ") }];
+    }
+  }
+  textCache.set(i, out);
+  return out;
+}
+
+function findAll(text, query) {
+  // Match ignoring spaces and case: PDF text often splits or glues words.
+  const map = [], chars = [];
+  for (let k = 0; k < text.length; k++) if (!/\s/.test(text[k])) { chars.push(text[k].toLowerCase()); map.push(k); }
+  const hay = chars.join(""), needle = squash(query), hits = [];
+  for (let at = hay.indexOf(needle); at >= 0 && hits.length < 50; at = hay.indexOf(needle, at + needle.length))
+    hits.push([map[at], map[at + needle.length - 1] + 1]);
+  return hits;
+}
+
+async function search(query) {
+  const box = $("results"); box.innerHTML = "";
+  if (squash(query).length < 2) return;
+  const head = h("div", { class: "rhead" }, h("span", {}, "Searching…"), h("span", { class: "spacer" }),
+    h("button", { onclick: () => { box.innerHTML = ""; hlQuery = null; } }, "close"));
+  box.append(head);
+  let total = 0; const skipped = [];
+  for (let i = 0; i < L.docs.length; i++) {
+    const pages = await docText(i);
+    if (pages === null) { skipped.push(L.docs[i].file); continue; }
+    for (const { page, text } of pages) {
+      for (const [a, b] of findAll(text, query)) {
+        if (++total > 300) break;
+        const hit = h("div", { class: "hit", onclick: () => openHit(i, page, query) },
+          h("b", {}, `${L.docs[i].file}${page ? " p." + page : ""}: `), "…" + text.slice(Math.max(0, a - 70), a),
+          h("mark", {}, text.slice(a, b)), text.slice(b, b + 70) + "…");
+        box.append(hit);
+      }
+    }
+    head.firstChild.textContent = `Searching… ${total} hit(s) so far`;
+  }
+  head.firstChild.textContent = `${total} hit(s) for “${query}”` + (skipped.length ? ` · not searched: ${skipped.join(", ")}` : "");
+}
+
+async function openHit(i, page, query) {
+  hlQuery = query;
+  if (i !== docIdx) await showDoc(i);
+  if (page) {
+    const target = document.querySelector(`[data-page="${page}"]`);
+    target?.scrollIntoView({ block: "start" });
+    if (target?.dataset.done) highlight(target);
+  } else if (window.find) {
+    window.getSelection().removeAllRanges(); window.find(query);
+  }
+}
+
+function highlight(div) {
+  div.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl"));
+  if (!hlQuery) return;
+  const needle = squash(hlQuery);
+  const spans = [...div.querySelectorAll(".textLayer span")];
+  const parts = spans.map((s) => squash(s.textContent));
+  // mark every run of spans whose joined text contains the query
+  for (let a = 0; a < spans.length; a++) {
+    let acc = "";
+    for (let b = a; b < spans.length && acc.length < needle.length + 200; b++) {
+      acc += parts[b];
+      if (acc.includes(needle)) {
+        // only the shortest run: if it still matches without span a, a later start will mark it
+        if (!acc.slice(parts[a].length).includes(needle)) for (let k = a; k <= b; k++) spans[k].classList.add("hl");
+        break;
+      }
+    }
+  }
+  div.querySelector(".hl")?.scrollIntoView({ block: "center" });
+}
+
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") search($("q").value); });
+
+// ---------- selection → evidence ----------
+document.addEventListener("selectionchange", () => {
+  const s = window.getSelection();
+  if (!s || s.isCollapsed || !$("viewer").contains(s.anchorNode)) return;
+  const quote = s.toString().replace(/\s+/g, " ").trim();
+  if (!quote) return;
+  const node = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
+  const pageEl = node.closest("[data-page]");
+  const next = { file: L.docs[docIdx].file, page: pageEl ? +pageEl.dataset.page : null, quote };
+  if (sel && sel.file === next.file && sel.page === next.page && sel.quote === next.quote) return;
+  sel = next;
+  const bar = $("selbar"); bar.classList.remove("empty");
+  bar.textContent = `Selected: “${short(quote, 140)}”  ·  ${sel.file}${sel.page ? " p." + sel.page : ""}`;
+  refreshSelButtons();
+});
+const span = () => ({ file: sel.file, page: sel.page, page_label: null, source_clause: null, quote: sel.quote });
+
+// ---------- field grid ----------
+function problemFields() {
+  const out = new Set();
+  for (const p of [...STATUS.problems]) { const m = p.match(/^fields\.([a-z_]+)/); if (m) out.add(m[1]); }
+  return out;
+}
+function renderGrid() {
+  const dots = $("dots"); dots.innerHTML = "";
+  const bad = problemFields();
+  Object.keys(INFO).forEach((n, i) => {
+    const st = L.fields[n].status, sg = SUG?.fields?.[n];
+    const cls = [st || "", !st && sg ? "ai" : "", n === cur ? "cur" : ""].join(" ");
+    dots.append(h("button", { class: cls, title: `${i + 1}. ${pretty(n)}${bad.has(n) ? " (has a problem)" : ""}`, onclick: () => select(n) }));
+  });
+  const done = Object.values(L.fields).filter((f) => f.status).length;
+  $("progress").textContent = `${done} of ${Object.keys(INFO).length} answered`;
+}
+function select(n) {
+  cur = n; renderGrid(); renderCard(true); renderEditor();
+  $("adv").open = false;
+}
+
+// ---------- field editor ----------
+function setStatus(f, st) {
+  const has = f.value !== null || f.evidence.length;
+  if ((st === "not_found" || st === null) && has && !confirm("Clear this field's value and evidence?")) return;
+  if (st === "not_found" || st === null) { f.value = null; f.evidence = []; }
+  f.status = st; changed(); renderEditor();
+}
+function ensureStatus(f) { if (!f.status) f.status = "found"; }
+
+function renderEditor() {
+  if (!cur) return;
+  const f = L.fields[cur], info = INFO[cur], ed = $("editor");
+  const focused = document.activeElement?.dataset?.keep;  // don't rebuild under the cursor
+  if (focused && ed.contains(document.activeElement)) { refreshSelButtons(); return; }
+  ed.innerHTML = "";
+  ed.append(h("h2", {}, `${Object.keys(INFO).indexOf(cur) + 1}. ${pretty(cur)}`));
+  if (info.hint) ed.append(h("div", { class: "hint" }, info.hint));
+  ed.append(h("div", { class: "row status" },
+    ...STATUSES.map((s) => h("button", { class: (f.status === s ? "on " : "") + s, onclick: () => setStatus(f, s) }, pretty(s))),
+    h("button", { onclick: () => setStatus(f, null), title: "Back to unlabelled" }, "clear")));
+  if (f.status === "not_found") ed.append(h("div", { class: "hint" }, "Only after checking every file."));
+  if (f.status !== "not_found") {
+    ed.append(h("label", { class: "blk" }, "Value"), valueEditor(f, info));
+    if (info.kind !== "requirements") {
+      ed.append(h("label", { class: "blk" }, "Evidence"), evidenceEditor(f.evidence, () => { ensureStatus(f); }));
+    } else {
+      ed.append(h("div", { class: "hint" }, "Each requirement carries its own evidence. Add at least one span for the field too (e.g. the clause that introduces the list)."),
+        evidenceEditor(f.evidence, () => ensureStatus(f)));
+    }
+  }
+  const note = h("textarea", { "data-keep": 1, placeholder: f.status === "ambiguous" ? "Required: what conflicts, with both values. Your own words; notes are published." : "Optional. Your own words; notes are published." });
+  note.value = f.note || "";
+  note.oninput = () => { f.note = note.value || null; changed(); };
+  ed.append(h("label", { class: "blk" }, "Note"), note);
+  const sup = h("textarea", { class: "code", "data-keep": 1 }); sup.value = JSON.stringify(f.superseded, null, 2);
+  const supErr = h("div", { class: "err" });
+  sup.oninput = () => { try { f.superseded = JSON.parse(sup.value || "[]"); supErr.textContent = ""; changed(); } catch { supErr.textContent = "Not valid JSON yet"; } };
+  ed.append(h("details", {}, h("summary", {}, `Superseded by an addendum (${f.superseded.length})`),
+    h("div", { class: "hint" }, '[{"value": <old value>, "evidence": [{"file": ..., "page": ..., "quote": ...}], "note": null}]'), sup, supErr));
+  refreshSelButtons();
+}
+
+// ---------- model suggestions ----------
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function showValue(v, info) {
+  if (v === null || v === undefined) return h("div", { class: "sval" }, "(no value)");
+  if (info.kind === "text" || info.kind === "enum") return h("div", { class: "sval" }, String(v));
+  if (info.kind === "list") return h("div", { class: "sval" }, v.map((x) => "• " + x).join("\n"));
+  if (info.kind === "requirements")
+    return h("div", { class: "sval" }, v.map((it, i) => `${i + 1}. [${it.kind || "?"}] ${it.text}`).join("\n"));
+  return h("pre", { class: "sval" }, JSON.stringify(v, null, 2));
+}
+
+function takeSuggestion(name, draft, sg) {
+  const f = L.fields[name];
+  f.status = draft.status; f.value = clone(draft.value); f.evidence = clone(draft.evidence || []);
+  f.note = draft.note ?? null; f.superseded = [];
+  // a cited file needs a role: use the model's guess only where you haven't set one
+  for (const d of L.docs) if (!d.role && SUG.doc_roles?.[d.file] && JSON.stringify(f).includes(JSON.stringify(d.file))) d.role = SUG.doc_roles[d.file];
+  changed(); renderDocbar();
+}
+
+function nextUnlabelled() {
+  const names = Object.keys(INFO), i = names.indexOf(cur);
+  return [...names.slice(i + 1), ...names.slice(0, i)].find((n) => !L.fields[n].status) || null;
+}
+
+function objText(o, sep = "; ") {
+  return Object.entries(o)
+    .filter(([k, x]) => k !== "evidence" && x !== null && x !== "" && !(Array.isArray(x) && !x.length))
+    .map(([k, x]) => `${pretty(k)}: ${Array.isArray(x) ? x.map((y) => (typeof y === "object" ? objText(y) : y)).join(", ") : typeof x === "object" ? objText(x) : x}`)
+    .join(sep);
+}
+function human(v, kind) {
+  if (v === null || v === undefined) return "(nothing filled in yet)";
+  if (kind === "requirements") return v.map((it, i) => `${i + 1}. ${it.kind ? "[" + pretty(it.kind) + "] " : ""}${it.text}`).join("\n");
+  if (Array.isArray(v)) return v.length ? v.map((x, i) => (typeof x === "object" ? `${i + 1}. ${objText(x)}` : "• " + x)).join("\n") : "(none)";
+  if (typeof v === "object") return objText(v, "\n") || "(empty)";
+  return String(v);
+}
+const statusWords = { found: "Found", not_found: "Not in the documents", ambiguous: "Unclear (documents conflict)" };
+
+function quotesOf(sg) {
+  const seen = new Set();
+  return sg.checks.map((c) => ({ ...c, quote: c.where.split(".").reduce((o, k) => o?.[k], sg.draft)?.quote }))
+    .filter((q) => { const k = `${q.file}|${q.page}|${q.quote}`; return !seen.has(k) && seen.add(k); });
+}
+function showQuote(file, page, quote) {
+  const i = L.docs.findIndex((d) => d.file === file);
+  if (i >= 0 && quote) openHit(i, page, quote);
+}
+
+let cardToken = 0;
+function act(fn) { return () => { fn(); renderGrid(); renderCard(false); renderEditor(); }; }
+function goNext() { const n = nextUnlabelled(); if (n) select(n); else { toast("All 22 answered. Check the problems list, then Export.", 5000); renderCard(false); } }
+function step(d) { const names = Object.keys(INFO); select(names[(names.indexOf(cur) + d + names.length) % names.length]); }
+function setNotFound(name) { Object.assign(L.fields[name], { status: "not_found", value: null, evidence: [] }); changed(); }
+function openEditor(name, draft) {
+  const f = L.fields[name];
+  if (!f.status) { if (draft) takeSuggestion(name, draft); else f.status = "found"; }
+  renderGrid(); renderCard(false); renderEditor(); $("adv").open = true; $("adv").scrollIntoView({ behavior: "smooth" });
+}
+
+function renderCard(autoJump) {
+  const name = cur, f = L.fields[name], info = INFO[name], sg = SUG?.fields?.[name], card = $("card");
+  const token = ++cardToken, names = Object.keys(INFO);
+  card.innerHTML = "";
+  card.append(h("div", { class: "step" }, `Question ${names.indexOf(name) + 1} of ${names.length} · ${pretty(name)}`),
+    h("h2", { class: "q" }, info.question));
+  if (info.hint) card.append(h("div", { class: "hint" }, info.hint));
+  const btn = (cls, label, key, fn, opts = {}) => h("button", { class: cls, onclick: fn, ...opts }, label, key ? h("kbd", {}, key) : null);
+  CARD_KEYS = {};
+
+  if (f.status) {
+    card.append(h("div", { class: "answer mine" }, h("div", { class: "lab" }, `Your answer · ${statusWords[f.status]}`),
+      f.status === "not_found" ? "Not in the documents" : human(f.value, info.kind)));
+    if (f.note) card.append(h("div", { class: "hint" }, "Note: " + f.note));
+    if (sg && sg.status !== "unknown") {
+      const same = JSON.stringify([f.status, f.value]) === JSON.stringify([sg.draft.status, sg.draft.value]);
+      card.append(h("div", { class: "hint" }, same ? "Same as the AI's answer." : "Different from the AI's answer."));
+    }
+    CARD_KEYS = { c: () => openEditor(name) };
+    card.append(h("div", { class: "acts" }, btn("", "✎ Change", "C", CARD_KEYS.c),
+      btn("", "Start over", null, act(() => { Object.assign(f, blank()); changed(); }))));
+  } else if (sg && (sg.status === "found" || sg.status === "ambiguous")) {
+    card.append(h("div", { class: "answer ai" }, h("div", { class: "lab" }, `AI's answer · ${statusWords[sg.status]} · ${sg.confidence} confidence`),
+      human(sg.draft.value, info.kind)));
+    if (sg.draft.note) card.append(h("div", { class: "hint" }, "AI's note: " + sg.draft.note));
+    card.append(h("div", { class: "lab" }, "Where the documents say so (click to see it highlighted)"));
+    for (const q of quotesOf(sg)) {
+      card.append(h("div", { class: "quote" + (q.ok ? "" : " bad"), onclick: () => showQuote(q.file, q.page, q.quote) },
+        `“${short(q.quote || "", 400)}”`,
+        h("div", { class: "src" }, `${q.ok ? "✓ found in" : "✗ NOT found in"} ${q.file}${q.page ? ", page " + q.page : ""}${q.ok && q.detail !== "ok" ? " (page corrected)" : ""}`)));
+    }
+    for (const p of sg.problems) card.append(h("div", { class: "err" }, "The AI's answer doesn't fit the form: " + p));
+    CARD_KEYS = {
+      y: sg.acceptable ? act(() => { takeSuggestion(name, sg.draft); goNext(); }) : null,
+      f: () => openEditor(name, sg.draft_verified),
+      n: act(() => { setNotFound(name); goNext(); }),
+    };
+    card.append(h("div", { class: "acts" },
+      btn("yes", "✓ Correct", "Y", CARD_KEYS.y, { disabled: !sg.acceptable }),
+      btn("", "✎ Fix it", "F", CARD_KEYS.f),
+      btn("no", "✗ Not in the documents", "N", CARD_KEYS.n)));
+    card.append(h("div", { class: "hint" }, sg.acceptable
+      ? "Correct only if the highlighted words say exactly this, and nothing is missing."
+      : "Can't mark it correct: a quote wasn't found or the answer doesn't fit. Fix it instead."));
+  } else {
+    const ai = !sg ? null : sg.status === "unknown" ? "The AI couldn't tell from these files." : "The AI found nothing.";
+    card.append(h("div", { class: "answer none" }, h("div", { class: "lab" }, sg ? "AI's answer" : "No AI suggestion"),
+      ai || "Answer it yourself.", sg?.draft?.note ? "\n" + sg.draft.note : ""));
+    if (sg?.status === "not_found") card.append(h("div", { class: "hint" }, "This is where the AI is most often wrong. Try the searches below first."));
+    CARD_KEYS = { y: sg?.status === "not_found" ? act(() => { takeSuggestion(name, sg.draft); goNext(); }) : null,
+                  f: () => openEditor(name), n: act(() => { setNotFound(name); goNext(); }) };
+    card.append(h("div", { class: "acts" },
+      sg?.status === "not_found" ? btn("yes", "✓ Agree, it's not there", "Y", CARD_KEYS.y) : null,
+      btn("", "✎ I found it", "F", CARD_KEYS.f),
+      sg?.status === "not_found" ? null : btn("no", "✗ Not in the documents", "N", CARD_KEYS.n)));
+  }
+
+  const chips = info.clues.map((c) => h("button", { title: "Search every file", onclick: () => { $("q").value = c; search(c); } }, c));
+  card.append(h("div", { class: "clues" }, "Search the documents:", ...chips));
+  clueCounts(info.clues, chips, token);
+  card.append(h("div", { class: "nav" }, btn("", "← Back", null, () => step(-1)), btn("", "Skip →", null, () => step(1)),
+    h("span", { class: "hint" }, "Keys: Y, F, N, ← →")));
+
+  if (autoJump && sg && !f.status) {
+    const first = quotesOf(sg).find((q) => q.ok);
+    if (first) showQuote(first.file, first.page, first.quote);
+  }
+}
+let CARD_KEYS = {};
+
+async function clueCounts(clues, chips, token) {
+  for (let k = 0; k < clues.length; k++) {
+    let n = 0;
+    for (let i = 0; i < L.docs.length; i++) for (const { text } of (await docText(i)) || []) n += findAll(text, clues[k]).length;
+    if (token !== cardToken) return;
+    chips[k].textContent = `${clues[k]} (${n})`;
+    if (!n) chips[k].classList.add("zero");
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowright") return step(1);
+  if (k === "arrowleft") return step(-1);
+  const fn = CARD_KEYS[k];
+  if (fn) { e.preventDefault(); fn(); }
+});
+
+function refreshSelButtons() { document.querySelectorAll("[data-needsel]").forEach((b) => (b.disabled = !sel)); }
+
+function valueEditor(f, info) {
+  if (info.kind === "text") {
+    const inp = h("input", { type: "text", class: "wide", "data-keep": 1 }); inp.value = f.value ?? "";
+    inp.oninput = () => { f.value = inp.value.trim() || null; if (f.value) ensureStatus(f); changed(); };
+    const use = h("button", { "data-needsel": 1, onclick: () => { f.value = sel.quote; f.evidence.push(span()); ensureStatus(f); changed(); renderEditor(); } }, "Use selection (+ evidence)");
+    return h("div", {}, inp, h("div", { class: "row" }, use));
+  }
+  if (info.kind === "enum") {
+    const s = h("select", {}, h("option", { value: "" }, "—"), ...info.options.map((o) => h("option", { value: o }, o)));
+    s.value = f.value ?? ""; s.onchange = () => { f.value = s.value || null; if (f.value) ensureStatus(f); changed(); };
+    return s;
+  }
+  if (info.kind === "list") {
+    const ta = h("textarea", { "data-keep": 1 }); ta.value = (f.value || []).join("\n");
+    ta.oninput = () => { const v = ta.value.split("\n").map((x) => x.trim()).filter(Boolean); f.value = v.length ? v : null; if (f.value) ensureStatus(f); changed(); };
+    const add = h("button", { "data-needsel": 1, onclick: () => { f.value = [...(f.value || []), sel.quote]; f.evidence.push(span()); ensureStatus(f); changed(); renderEditor(); } }, "Add selection as a line (+ evidence)");
+    return h("div", {}, ta, h("div", { class: "row" }, add));
+  }
+  if (info.kind === "requirements") return requirementsEditor(f, info);
+  // json
+  const ta = h("textarea", { class: "code", "data-keep": 1 });
+  ta.value = f.value === null ? "" : JSON.stringify(f.value, null, 2);
+  const err = h("div", { class: "err" });
+  ta.oninput = () => {
+    if (!ta.value.trim()) { f.value = null; err.textContent = ""; return changed(); }
+    try { f.value = JSON.parse(ta.value); err.textContent = ""; ensureStatus(f); changed(); } catch { err.textContent = "Not valid JSON yet"; }
+  };
+  const skel = h("button", { onclick: () => { if (!ta.value.trim()) { ta.value = JSON.stringify(info.skeleton, null, 2); ta.focus(); } } }, "Insert blank shape");
+  return h("div", {}, ta, err, h("div", { class: "row" }, skel));
+}
+
+function requirementsEditor(f, info) {
+  const box = h("div", {});
+  const items = f.value || [];
+  items.forEach((it, i) => {
+    const ta = h("textarea", { "data-keep": 1 }); ta.value = it.text || "";
+    ta.oninput = () => { it.text = ta.value; changed(); };
+    const kind = h("select", {}, h("option", { value: "" }, "kind…"), ...info.options.map((o) => h("option", { value: o }, o)));
+    kind.value = it.kind || ""; kind.onchange = () => { it.kind = kind.value || null; changed(); };
+    const del = h("button", { class: "x", onclick: () => { items.splice(i, 1); f.value = items.length ? items : null; changed(); renderEditor(); } }, "remove");
+    box.append(h("div", { class: "item" }, h("div", { class: "row" }, h("b", {}, `#${i + 1}`), kind, del), ta,
+      evidenceEditor(it.evidence, () => {})));
+  });
+  const fromSel = h("button", { class: "primary", "data-needsel": 1, onclick: () => {
+    f.value = [...items, { text: sel.quote, kind: null, evidence: [span()] }]; ensureStatus(f); changed(); renderEditor();
+  } }, "New item from selection");
+  const empty = h("button", { onclick: () => { f.value = [...items, { text: "", kind: null, evidence: [] }]; ensureStatus(f); changed(); renderEditor(); } }, "New empty item");
+  box.append(h("div", { class: "row" }, fromSel, empty));
+  return box;
+}
+
+function evidenceEditor(arr, onAdd) {
+  const box = h("div", {});
+  arr.forEach((ev, i) => {
+    const clause = h("input", { type: "text", class: "clause", placeholder: "clause", "data-keep": 1 });
+    clause.value = ev.source_clause || ""; clause.oninput = () => { ev.source_clause = clause.value.trim() || null; changed(); };
+    const page = h("input", { type: "number", class: "page", min: 1, placeholder: "page", "data-keep": 1 });
+    page.value = ev.page ?? ""; page.oninput = () => { ev.page = page.value ? +page.value : null; changed(); };
+    const del = h("button", { class: "x", onclick: () => { arr.splice(i, 1); changed(); renderEditor(); } }, "×");
+    const jump = h("button", { title: "Show in document", onclick: () => jumpTo(ev) }, "↗");
+    box.append(h("div", { class: "ev" }, h("div", { class: "meta" }, h("span", { class: "file", title: ev.file }, ev.file), "p.", page, clause, jump, del),
+      h("div", { class: "q" }, `“${ev.quote}”`)));
+  });
+  const add = h("button", { "data-needsel": 1, onclick: () => { arr.push(span()); onAdd(); changed(); renderEditor(); } }, "+ Add selection");
+  const file = h("select", {}, h("option", { value: NOTICE }, "AusTender notice page"),
+    ...L.docs.map((d) => h("option", { value: d.file }, d.file)));
+  const pg = h("input", { type: "number", class: "page", min: 1, placeholder: "page" });
+  const q = h("textarea", { placeholder: "Exact words (for the notice page, or files the viewer can't show, e.g. spreadsheets)" });
+  const manual = h("button", { onclick: () => {
+    if (!q.value.trim()) return toast("Type the quote first");
+    arr.push({ file: file.value, page: pg.value ? +pg.value : null, page_label: null, source_clause: null, quote: q.value.trim() });
+    onAdd(); changed(); renderEditor();
+  } }, "Add");
+  box.append(h("div", { class: "row" }, add), h("details", {}, h("summary", { class: "hint" }, "add by hand"), h("div", { class: "row" }, file, pg), q, manual));
+  return box;
+}
+
+async function jumpTo(ev) {
+  const i = L.docs.findIndex((d) => d.file === ev.file);
+  if (i < 0) return;
+  if (i !== docIdx) await showDoc(i);
+  if (ev.page) setTimeout(() => document.querySelector(`[data-page="${ev.page}"]`)?.scrollIntoView({ block: "start" }), 300);
+}
+
+// ---------- problems and export ----------
+function renderProblems() {
+  const box = $("problems"); box.innerHTML = "";
+  const list = (title, items) => {
+    if (!items.length) return;
+    box.append(h("b", {}, title), h("ul", {}, ...items.map((p) => h("li", { onclick: () => { const m = p.match(/^fields\.([a-z_]+)/); if (m) select(m[1]); } }, p))));
+  };
+  list("Fix now", STATUS.problems);
+  if (!STATUS.problems.length) box.append(h("div", { class: "hint" }, "No problems so far."));
+  const todo = STATUS.blockers.filter((p) => p.endsWith("not labelled yet"));
+  const other = STATUS.blockers.filter((p) => !p.endsWith("not labelled yet"));
+  if (todo.length) box.append(h("div", { class: "hint" }, `Before export: ${todo.length} field(s) still unlabelled (hollow dots).`));
+  list("Before export", other);
+}
+
+$("export").onclick = async () => {
+  clearTimeout(saveT); await save();
+  const r = await fetch("/api/export", { method: "POST" });
+  const d = await r.json();
+  toast(d.messages.join("\n"), d.ok ? 4000 : 8000);
+  if (d.ok) toast(d.messages.join("\n") + "\nNow commit golden/.", 6000);
+};
+window.addEventListener("beforeunload", () => { if (L) save(); });
+
+load();
+</script>
+</body>
+</html>

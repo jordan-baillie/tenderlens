@@ -10,3 +10,6 @@ __pycache__/
 data/
 *.part
 .env
+
+# Golden set work labels hold verbatim quotes (ToU cl. 5.4): private store only. Never commit.
+*.work.json

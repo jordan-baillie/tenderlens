@@ -1,0 +1,1295 @@
+{
+  "schema_version": "0.3.0",
+  "pack": "tenders-au",
+  "tender_id": "10033557",
+  "labeller": "jordan",
+  "minutes_taken": 12,
+  "docs": [
+    "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
+    "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa",
+    "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+    "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+    "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974"
+  ],
+  "prefill": {
+    "model": "claude-opus-5-6",
+    "prompt_version": "2026-12-23.1",
+    "run_at": "2026-12-23T12:27:11Z",
+    "outcomes": {
+      "tender_id": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "title": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "agency": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "approach_type": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "closing_datetime": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "question_cutoff_datetime": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "lodgement": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "estimated_value": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "contract_term": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "conditions_for_participation": {
+        "outcome": "accepted",
+        "items_kept": 4,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "mandatory_requirements": {
+        "outcome": "accepted",
+        "items_kept": 19,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "evaluation_criteria": {
+        "outcome": "accepted",
+        "items_kept": 4,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "insurance_requirements": {
+        "outcome": "accepted",
+        "items_kept": 4,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "briefings": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "contact": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "sme_or_indigenous_provisions": {
+        "outcome": "accepted",
+        "items_kept": 9,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "addenda": {
+        "outcome": "accepted",
+        "items_kept": 1,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "category_code": {
+        "outcome": "no_suggestion",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "bid_structure": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "work_location": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "standards_referenced": {
+        "outcome": "accepted",
+        "items_kept": 2,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "licences_and_training": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      }
+    }
+  },
+  "fields": {
+    "tender_id": {
+      "status": "found",
+      "value": {
+        "tender_id": "10033557",
+        "portal_guid": null
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": null,
+          "doc_sha256": "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover page",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The portal GUID is not in the documents; it would only appear in the AusTender notice link.",
+      "superseded": []
+    },
+    "title": {
+      "status": "found",
+      "value": "Request for Tender for inclusion on a panel for the provision of Emergency Medical Evacuation Services for the Indian Ocean Territories",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The Part A cover also adds the period June 2027 to May 2030. The addendum and Part C word the title slightly differently.",
+      "superseded": []
+    },
+    "agency": {
+      "status": "found",
+      "value": "Department of Infrastructure, Transport, Regional Development, Communications, Sport and the Arts",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, Invitation for Persons to Tender",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "approach_type": {
+      "status": "found",
+      "value": "rft",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Structure of this RFT",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "closing_datetime": {
+      "status": "found",
+      "value": {
+        "local": "2027-01-08T14:00:00",
+        "tz_name": "Australia/Canberra",
+        "utc": "2027-01-08T03:00:00Z",
+        "tz_as_written": "local Canberra time"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Addendum 1 does not change the closing time. Check AusTender for any later extension.",
+      "superseded": []
+    },
+    "question_cutoff_datetime": {
+      "status": "found",
+      "value": {
+        "local_date": "2026-12-21",
+        "local_time": "17:00:00",
+        "tz_name": "Australia/Canberra",
+        "utc": "2026-12-21T06:00:00Z",
+        "tz_as_written": "local Canberra time",
+        "indicative": false,
+        "deadline_text": null
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Part A1 gives this as a firm deadline. The same date is repeated in a Part A2 timetable that is described as indicative.",
+      "superseded": []
+    },
+    "lodgement": {
+      "status": "found",
+      "value": {
+        "method": "portal",
+        "portal": "austender",
+        "url": "https://www.tenders.gov.au"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, 3.1.1",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "estimated_value": {
+      "status": "not_found",
+      "value": null,
+      "evidence": [],
+      "note": "No estimated value or budget for the panel appears in the documents. Check whether the AusTender notice shows one.",
+      "superseded": []
+    },
+    "contract_term": {
+      "status": "found",
+      "value": {
+        "basis": "months",
+        "initial_months": 36,
+        "end_date": "2030-05-31",
+        "extensions": [
+          36,
+          36
+        ],
+        "arrangement": "panel"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Summary of Requirement",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Summary of Requirement",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 2.2",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 2.3",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Panel set up through deeds of standing offer. Starts 1 June 2027; the end date shown is for the initial term only, before any extensions.",
+      "superseded": []
+    },
+    "conditions_for_participation": {
+      "status": "found",
+      "value": [
+        {
+          "text_sha256": "9585715bba8ff0316227f85fb4812f9df6828aa3d2b5800f506addd04806781d",
+          "kind": "cfp",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Conditions for Participation",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e4d94bccd5d45a131e442c599e6788ec8486157e6001c66cb8034757b632ed07",
+          "kind": "cfp",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Conditions for Participation",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "A1",
+              "doc_sha256": "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa",
+              "doc_role": "addendum",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "b5864bae4ae127cf69948eeda43d58c939b4e3ee802e7208df2acf038d123123",
+          "kind": "cfp",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Conditions for Participation",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Conditions for Participation",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d287f4d6f30be57cf40e23f3e29bf8646eff4912f6f98ffcb1997c42547f5669",
+          "kind": "cfp",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Conditions for Participation",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, Conditions for Participation",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Four conditions, repeated in Part C1. Addendum 1 confirms that an operator holding the AOC can be the tenderer and subcontract other components.",
+      "superseded": []
+    },
+    "mandatory_requirements": {
+      "status": "found",
+      "value": [
+        {
+          "text_sha256": "e7fc2d2f319013a69bf183f74596b8df66e9202bd5493b96e3b47ad67eeba532",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "11b56647d788932231217af43d95d71417f8c4af1e44f7ab3c00ac2fc09a5650",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "fb56250d5fff62b48e522368b97d76ea292a5ca6048e7ab1b552b6a7f806b6a3",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "f78799c677b6111bbf4f07da9148b1cbc9ec8bdcbc9c8fa53524e43e5de2b096",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "3de848c774782cb7fd2f0a6f86f0357575f4f21fad99a1f3589c7dfc1b937525",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "67616edf3c09f7526eb6b45983f983a32dd098e124e3d0cbeec065b0ece2b085",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "c51d930749483ecc60467d05d7020c79861fd2e219053982090f63e355e8b0d6",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "6dfc5846bd5c1edc516f87e69f2fa5f95227e510382013483549b42dc297d899",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e2adb120e414f6fb23c8c82bf15484f77c62b19d0e460bad3cf88a71348321a6",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "9617ff5f1f1b535fedffa49b39b49dac733a5424934f3898626f449f54882fe4",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "2ee134261185243bf1a74cc4f2ed980170072c5f6cf7fb790181d3ad8ba0f7df",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d164e48030982be23a4c6cf4a83671f1be9556446ec3273f2074b850579071a2",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B2, Minimum Content and Format Requirements",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "9c3094f5ef1dca16356db145cb1d5a528b00725970ff7812eb4e72f6dd0f875a",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B1, 4.6",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d5c4a63a02d6156b34f131cb597084ccb635e4c93e5e1e74cd6a4cfd736033e7",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part B1, 4.4.2",
+              "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "8dba534eae2d9f4bb0dc8fe2ef36a316e382a11b3f26cfae4e9f5e11977ac2fb",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part A2, 3.2.5",
+              "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "b6efd3d9c51e3912112f15ef28ef1ced520d1e85919da7c3968645d6c7d38387",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part A2, 3.2.5",
+              "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d0f867f62b1e70e579b195dca9f8a4ec119dd62f33c76e54441d77ad3fa09405",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part A2, 3.2.5",
+              "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "58967ce7584bf667f439488bb30835608fcf9b9b01c411fd8be3a03c93b06158",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part A2, 3.2.5",
+              "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "38b9a782e790be133a748ff8f61e733acd9791bd232a4c7cdd2ecdad9e3e1ae1",
+          "kind": "mandatory",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Part A2, 3.2.5",
+              "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, Minimum Content and Format Requirements",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2.5",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Twelve items come from the minimum content and format table. The five aircraft items are labelled mandatory in Part A2 but are worded as duties of the successful tenderer, so check whether to keep them. The legal entity and whole-of-services items are unlabelled but failing them rules out the bid. The tax record item overlaps with a condition for participation.",
+      "superseded": []
+    },
+    "evaluation_criteria": {
+      "status": "found",
+      "value": [
+        {
+          "criterion_sha256": "156ef3250b689fbc28a75f57f3443bc949dede3a59b0eebf6a0abe4a34ecf911",
+          "rank": null,
+          "sub_criteria_sha256": [
+            "9c2041d17600f3eb0afe51b4e3d7054c40cba4085afa943067e1a50adf5cd5d7",
+            "6f6aaf2df76c83132c31a8784e9e92063618958d0321c3f4dd0ddd2fc2b9dc55"
+          ],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": true
+        },
+        {
+          "criterion_sha256": "e78400f9c104cec31e32eed4e0ecd88be73270a4e2d111d04ca9d26a58f6fdf8",
+          "rank": null,
+          "sub_criteria_sha256": [],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        },
+        {
+          "criterion_sha256": "9378b8b1b9c85765a6c8259b00efe749b960b554c1c23b027d1d2d4687b71d78",
+          "rank": null,
+          "sub_criteria_sha256": [],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        },
+        {
+          "criterion_sha256": "7052d0c3547d7fcfb74556f6906fa9e8dedfcd5a9c62bf1b05d766205689fe1a",
+          "rank": null,
+          "sub_criteria_sha256": [
+            "98e04fa9b9ac554b435045e916977dd2b1a881f1a296f740d9586847364c215d",
+            "d9a32a2dccc37f6394874748e38126110e39471bb77a9872a8b80ef0df677091",
+            "1baa9124231a95d33c97d3ea301de6700ebe4a14810594a35523deb41c9336e1",
+            "98fb307cc622c09a07eae85d50ef26c4dfe0b9b0a9e160153431f0310037e4c6"
+          ],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.1",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.2",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.3",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.4",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.5",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The 60% and 40% weightings apply only within criterion 1; criteria 2 to 4 have no weighting. The criteria are numbered, but nothing says the order shows importance. Part B2 lists further detail points under Ability and Capacity.",
+      "superseded": []
+    },
+    "insurance_requirements": {
+      "status": "found",
+      "value": [
+        {
+          "type": "Workers’ compensation",
+          "amount": null,
+          "currency": "AUD"
+        },
+        {
+          "type": "Public and products liability",
+          "amount": "20000000",
+          "currency": "AUD"
+        },
+        {
+          "type": "Professional indemnity and medical malpractice",
+          "amount": "10000000",
+          "currency": "AUD"
+        },
+        {
+          "type": "Aviation hull and liability (including passenger legal liability and third-party liability)",
+          "amount": null,
+          "currency": "AUD"
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 11",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 11",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 11",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 1, Item 11",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Workers' compensation is set by law. Aviation cover has no dollar figure: it must be enough to meet all liabilities and at least the legal minimum. The $10 million professional indemnity figure is both per claim and the aggregate total.",
+      "superseded": []
+    },
+    "briefings": {
+      "status": "not_found",
+      "value": null,
+      "evidence": [],
+      "note": "Part B1 section 4.2 says no industry briefing is planned, though the Department may still choose to hold one. No site visit is mentioned.",
+      "superseded": []
+    },
+    "contact": {
+      "status": "found",
+      "value": {
+        "name_or_role": "Medivac Panel RFT Manager",
+        "email": "Office-IOTA@infrastructure.gov.au"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Complaints go to a separate procurement mailbox listed in Part A1.",
+      "superseded": []
+    },
+    "sme_or_indigenous_provisions": {
+      "status": "found",
+      "value": [
+        "855f035fd5dd7be1f7a3b2594b986128a106c6de737444fdf3a000a52e1b2a2b",
+        "399ff39c350a859008ec5f6eb5a03d8390e99d224237d36c3e45cd96ea185ead",
+        "61d2c2d96250e161c748c7cb9785bb42bdf2f45acae2126dbbd803ba9759e56c",
+        "c14e6492a76e22bf9470ab4afa24afd4fd86c56e9a9d40569466e67e40d8ad46",
+        "115898314767eadd8a4a28a996a0a718fc096b4ddf56d94e9def18bba407d742",
+        "88418426b2ce2e2b53eee4b0acdb59b56b410ee643c70d99e3546e0211557e07",
+        "0c45a38bc5a001b78b4480dee7e003e1907dfb30f2d8c441d19ba829a8000890",
+        "bcac2eb3a6f644c5ec6c09461d1d0984d32c4fe0f0a98fc1b90c3837ed81aaa9",
+        "8a977174205baf429e43dc2b275f89bd13881e748217c14c09d7889e8fb64353"
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, 6.4",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part C6",
+          "doc_sha256": "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
+          "doc_role": "schedule",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part C6",
+          "doc_sha256": "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
+          "doc_role": "schedule",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part C6",
+          "doc_sha256": "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
+          "doc_role": "schedule",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part C6",
+          "doc_sha256": "1b05778e384bba4ccf5c812ebbc7e85e447fad64bdf67767a1bc7eca373600cf",
+          "doc_role": "schedule",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B2, 2.5",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "15.1.3",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "15.1.5",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The ownership threshold for an Indigenous enterprise is inconsistent: 50% in Part B1, Part C and the draft deed, but 51% in the Part B2 evaluation section. Small and medium businesses appear only as an optional topic in the Part C9 economic benefit form, so that is not listed.",
+      "superseded": []
+    },
+    "addenda": {
+      "status": "found",
+      "value": [
+        {
+          "id": "Addendum No. 1",
+          "date": null,
+          "doc_sha256": "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa"
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Attachment A",
+          "doc_sha256": "89477c69bb20f532ba84b0e5e3e40fae0fde28b3d825bfde90aab64df10325aa",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The addendum shows only a month (November 2026), so no exact date is recorded. It answers one question about the AOC and subcontracting and changes no dates.",
+      "superseded": []
+    },
+    "category_code": {
+      "status": "found",
+      "value": "78111500",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "n/a",
+          "doc_sha256": null,
+          "doc_role": "notice",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Only on the AusTender notice page, not in any of the tender documents.",
+      "superseded": []
+    },
+    "bid_structure": {
+      "status": "found",
+      "value": {
+        "joint_bids_allowed": "no",
+        "alternative_tenders_allowed": "conditional"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, 4.4.1",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, 4.5.1",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "An alternative is considered only alongside a conforming response and in the same response form. Subcontracting is allowed, as Addendum 1 confirms.",
+      "superseded": []
+    },
+    "work_location": {
+      "status": "found",
+      "value": {
+        "address": null,
+        "region": "Indian Ocean Territories (Christmas Island and Cocos (Keeling) Islands), with patients flown to mainland Australia, usually Perth",
+        "states": [
+          "WA"
+        ]
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.1",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The pick-up points are external territories, which have no code in the state list. WA is recorded because it is the only state named, as the usual destination.",
+      "superseded": []
+    },
+    "standards_referenced": {
+      "status": "found",
+      "value": [
+        "Manuals of Standards issued by the Civil Aviation Safety Authority (CASA)",
+        "Aeromedical Society of Australasia (ASA) Standards for Aeromedical Services, Version 1.0 (2020)"
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Australian Standards",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Australian Standards",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The CASA manuals are compulsory; the ASA standard is encouraged but optional. The Protective Security Policy Framework and the Information Security Manual are also cited, but as policies rather than standards.",
+      "superseded": []
+    },
+    "licences_and_training": {
+      "status": "found",
+      "value": {
+        "items": [
+          "Air Operator’s Certificate (AOC) with the required CASA authorisations",
+          "Registration of all medical staff (Medical Officers, Registered Nurses, paramedics) with AHPRA",
+          "Aircraft authorised or permitted under the Civil Aviation Legislation",
+          "Pilot accreditation (records to be supplied on request)",
+          "Working With Children Checks for Child-Related Personnel",
+          "Child safety training for Child-Related Personnel",
+          "Appropriate security clearance for personnel who need access to Security Classified Resources"
+        ],
+        "non_exhaustive": true
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, 3.2",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "30.1.4",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, Commonwealth Child Safe Framework",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part B1, Commonwealth Child Safe Framework",
+          "doc_sha256": "da3280e06e9f9c62ca3787a8917ec4df0137873b9911d475110d4d52d357e974",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Schedule 2, 5.4.1.a",
+          "doc_sha256": "c265405fe18c2f21e4d9a6f343f3c1569f6e69dfc651b1828b1bd0af67106e71",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The security clearance applies only if staff need classified access, and no level is stated. Modern slavery training may also be required, depending on the Department's risk assessment.",
+      "superseded": []
+    }
+  }
+}
