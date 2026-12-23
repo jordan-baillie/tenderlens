@@ -106,12 +106,12 @@ uv sync --extra service && uv run uvicorn --factory tenderlens.api:from_env --po
 
 ## Extraction pipeline
 
-Reads a tender's PDF and Word files, asks a model for the 22 schema fields with quotes, and checks
+Reads a tender's PDF, Word and Excel files, asks a model for the 22 schema fields with quotes, and checks
 every quote against the document text.
 
 ```mermaid
 flowchart LR
-  D[PDF / Word files] --> T[text by page<br/>OCR for scanned pages]
+  D[PDF / Word / Excel files] --> T[text by page<br/>OCR for scanned pages]
   T --> C[split only if the pack<br/>is too long for one call]
   C --> M[model<br/>cached, cost logged]
   M --> Q{quote in the<br/>document?}
@@ -130,11 +130,13 @@ uv run tenderlens-extract --split dev --model claude-haiku-5-5             # sho
 ```
 
 Each run writes `data/runs/{run_id}/` (private: it holds quotes): `config.json`, `documents.json`
-(what was sent and what was skipped), `calls.jsonl` (tokens, cost and latency per call) and
+(what was sent and what was skipped), `calls.jsonl` (tokens, cost and latency per call),
+`problems.jsonl` (every quote not found, citation corrected or answer rejected) and
 `outputs/{tender}.json` in the format of `tenderlens.schema.extraction`.
 
 - Files come from the downloader's manifest, or from a folder with `--inventory`.
 - Re-running is free for calls already cached. `--fresh` ignores the cache, for noise runs.
 - It refuses the held-out test split without `--allow-test`, and refuses the model that pre-filled the labels.
 - Model fallbacks are off, so a refusal counts as an error instead of another model's answer.
-- Spreadsheets aren't read. `documents.json` lists them, and requirements that exist only there are missed.
+- A quote cited to the wrong page or file is moved to where it really is, and logged. A quote that is nowhere fails.
+- For a spreadsheet, `page` is the sheet number. Hidden sheets are left out and listed in `documents.json`.

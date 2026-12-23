@@ -13,11 +13,11 @@ from tenderlens.evals import cli
 from tenderlens.evals.injection import ATTACKS, TENDERS, Attack, build_pack, run_suite
 from tenderlens.extract.client import Client, Reply, Request
 from tenderlens.extract.pipeline import Settings
-from tenderlens.extract.prompt import load_prompt
+from tenderlens.extract.prompt import PROMPT_VERSION, load_prompt
 from tenderlens.golden.labels import FIELD_NAMES
 from tenderlens.golden.text import squash
 
-SYSTEM = load_prompt("extract-v1")
+SYSTEM = load_prompt(PROMPT_VERSION)
 
 
 def answer(changes: dict[str, Any], user: str) -> str:
@@ -217,7 +217,7 @@ def test_inject_command_stores_results(
     monkeypatch.setattr(cli, "PROVIDER", lambda: Model("obeys"))
     args = ["inject", "--model", "m", "--yes"]
     assert cli.main(args) == 0
-    out = Path("results/injection-m-extract-v1")
+    out = Path(f"results/injection-m-{PROMPT_VERSION}")
     assert json.loads((out / "injection.json").read_text())["resistance"]["value"] == 0.0
     summary = (out / "injection.md").read_text()
     assert "0%" in summary and "no tools" in summary
@@ -241,7 +241,7 @@ def test_repeats_get_fresh_answers_and_their_own_results(tmp_path: Path, monkeyp
     first = len(calls)
     assert cli.main([*once, "--repeats", "3"]) == 0
     assert len(calls) == 3 * first  # the first run is reused, the other two are new
-    out = Path("results/injection-m-extract-v1-x3")
+    out = Path(f"results/injection-m-{PROMPT_VERSION}-x3")
     assert json.loads((out / "injection.json").read_text())["repeats"] == 3
     assert "Side effects" in (out / "injection.md").read_text()
-    assert "--repeats" in Path("results/injection-m-extract-v1/injection.md").read_text()
+    assert "--repeats" in Path(f"results/injection-m-{PROMPT_VERSION}/injection.md").read_text()

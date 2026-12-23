@@ -12,7 +12,7 @@ from tenderlens.extract.load import Document, Pack
 from tenderlens.golden.labels import FIELD_NAMES, DocRole
 from tenderlens.golden.text import Page
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 REPAIR_VERSION = "repair-v1"
 STATUSES = ["found", "not_found", "ambiguous"]
 CHARS_PER_TOKEN = 3.0  # deliberately low, so size estimates err on the high side
@@ -91,14 +91,19 @@ class Part:
     pages: tuple[Page, ...]
 
 
-def _render_part(part: Part) -> str:
+def doc_ids(pack: Pack) -> dict[str, Document]:
+    """Short names for the model to cite. Real paths are long, alike and easy to miscopy."""
+    return {f"D{i}": d for i, d in enumerate(pack.docs, 1)}
+
+
+def _render_part(part: Part, doc_id: str) -> str:
     pages = "\n".join(
         f"--- page {p.page} ---\n{p.text}" if p.page is not None else f"--- word file ---\n{p.text}" for p in part.pages
     )
     # Stop document text from closing its own tag.
     body = pages.replace("</document", "< /document")
     name = part.doc.file.replace('"', "'")
-    return f'<document file="{name}">\n{body}\n</document>'
+    return f'<document id="{doc_id}" name="{name}">\n{body}\n</document>'
 
 
 def _pieces(doc: Document, limit: int) -> list[Page]:
@@ -140,10 +145,13 @@ def chunk_pack(pack: Pack, max_input_tokens: int) -> list[list[Part]]:
     return result
 
 
-def user_prompt(chunk: Sequence[Part], skipped: dict[str, str], number: int, total: int) -> str:
-    sections = [_render_part(p) for p in chunk]
-    if skipped:
-        sections.append("Files in the pack you are not given: " + "; ".join(f"{f} ({r})" for f, r in skipped.items()))
+def user_prompt(chunk: Sequence[Part], pack: Pack, number: int, total: int) -> str:
+    ids = {d.sha256: i for i, d in doc_ids(pack).items()}
+    sections = [_render_part(p, ids[p.doc.sha256]) for p in chunk]
+    if pack.skipped:
+        sections.append(
+            "Files in the pack you are not given: " + "; ".join(f"{f} ({r})" for f, r in pack.skipped.items())
+        )
     if total > 1:
         sections.append(
             f"This is part {number} of {total} of the tender pack. Answer from this part only; "

@@ -3,21 +3,23 @@
     tenderlens-extract --split dev --model claude-sonnet-5-6
     tenderlens-extract CSIRORFT2026028 --model claude-haiku-5-5 --dry-run
 
-Writes data/runs/{run_id}/ (private, gitignored): config.json, calls.jsonl, documents.json and
-outputs/{safe_id}.json. Model replies are cached in data/cache/llm, so re-running a stopped run only
+Writes data/runs/{run_id}/ (private, gitignored): config.json, calls.jsonl, documents.json,
+problems.jsonl and outputs/{safe_id}.json. Model replies are cached in data/cache/llm, so re-running a stopped run only
 pays for what is missing.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from tenderlens.extract.client import AnthropicProvider, Client
 from tenderlens.extract.load import Pack, pack_from_downloads, pack_from_inventory
-from tenderlens.extract.pipeline import Settings, extract, read_notices
+from tenderlens.extract.pipeline import Log, Settings, extract, read_notices
 from tenderlens.extract.prompt import chunk_pack
 from tenderlens.extract.run import estimate, new_run_id, start_run, write_output
 from tenderlens.golden import manifest
@@ -40,6 +42,13 @@ def _summary(result: Extraction) -> str:
         f"{counts[Verdict.failed]} fail ({errors} errors); {usage.input_tokens:,} in, {usage.output_tokens:,} out, "
         f"{cost}{' (cached)' if usage.cached else ''}"
     )
+
+
+def _write_problems(path: Path, problems: dict[str, Log]) -> None:
+    """Replace the entries of the tenders just run. A run can be resumed a few tenders at a time, so keep the rest."""
+    old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    entries = [e for e in old if e["tender_id"] not in problems] + [e for log in problems.values() for e in log]
+    path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -116,13 +125,16 @@ def main(argv: list[str] | None = None) -> int:
     client = Client(AnthropicProvider(), data / "cache" / "llm", run_dir / "calls.jsonl", read_cache=not args.fresh)
 
     def run(pack: Pack) -> Extraction | Exception:
+        log: Log = []
         try:
-            result = extract(client, settings, pack, notices.get(pack.tender_id))
+            result = extract(client, settings, pack, notices.get(pack.tender_id), log)
         except Exception as e:  # an API error on one tender shouldn't lose the others
             return e
         write_output(run_dir, result)
+        problems[pack.tender_id] = log
         return result
 
+    problems: dict[str, Log] = {}
     spent, done = 0.0, 0
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for pack, result in zip(packs, pool.map(run, packs), strict=True):
@@ -134,6 +146,10 @@ def main(argv: list[str] | None = None) -> int:
             print(_summary(result), flush=True)
             if not result.usage.cached:
                 spent += result.usage.cost_usd or 0.0
+    _write_problems(run_dir / "problems.jsonl", problems)
+    counts = Counter(e["problem"].split(":")[0] for log in problems.values() for e in log)
+    for problem, n in counts.most_common():
+        print(f"  {n} x {problem}")
     print(f"{run_dir}: {done} done, {len(failed)} failed, US${spent:.2f} of new calls")
     return 1 if failed else 0
 
