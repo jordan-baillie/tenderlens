@@ -4,7 +4,8 @@ run_id = "example-dev"
 model = "example-model-2026-12-01"  # exact version, not an alias
 prompt_version = "p1"
 split = "dev"                       # test needs --release and runs once
-temperature = 0.0
+effort = "medium"                   # must match the extraction run
+# temperature = 0.0                 # only if the model takes one. Haiku 5.5 rejects any value but its default
 notice_given = false                # true if the model also saw the AusTender notice page
 
 [bootstrap]

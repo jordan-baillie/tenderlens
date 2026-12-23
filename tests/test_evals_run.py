@@ -181,3 +181,17 @@ def test_committed_configs_load() -> None:
     assert paths
     for p in paths:
         assert isinstance(load_config(p), RunConfig)
+
+
+def test_effort_is_recorded_and_must_match_the_run(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    settings = env / "runs" / "syn-run" / "config.json"
+    settings.write_text(json.dumps({"effort": "medium"}))
+    config(env, extra='effort = "high"')
+    assert run(env) == 1
+    assert "effort" in capsys.readouterr().err
+    config(env)  # left out of the config: say so rather than store a run without it
+    assert run(env) == 1
+    config(env, extra='effort = "medium"')
+    assert run(env) == 0
+    stored = json.loads((env / "results" / "syn-run" / "config.json").read_text())
+    assert stored["effort"] == "medium"

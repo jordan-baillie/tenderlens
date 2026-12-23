@@ -1,7 +1,7 @@
 # Evals
 
 ```bash
-cp evals/configs/example.toml evals/configs/my-run.toml   # set run_id, model, prompt_version, split
+cp evals/configs/example.toml evals/configs/my-run.toml   # set run_id, model, prompt_version, split, effort
 uv run tenderlens-eval score evals/configs/my-run.toml
 ```
 

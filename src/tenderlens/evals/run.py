@@ -40,6 +40,7 @@ class RunConfig(Strict):
     prompt_version: str = Field(min_length=1)
     split: Literal["dev", "test"]
     temperature: float | None = Field(default=None, description="null if the model doesn't take one")
+    effort: str | None = Field(default=None, description="must match the extraction run, if it recorded one")
     notice_given: bool = Field(default=False, description="the model also saw the AusTender notice page")
     prefill_reference: bool = Field(
         default=False, description="allow a model that pre-filled labels; the results are flagged as not comparable"
@@ -143,6 +144,12 @@ def load_run(config: RunConfig, golden: Path, runs: Path, *, release: bool = Fal
             digest.update(hashlib.sha256(raw).digest())
     if not labels:
         problems.append(f"no {config.split} tenders are labelled yet")
+
+    settings = runs / config.run_id / "config.json"
+    if settings.exists():
+        used = json.loads(settings.read_text(encoding="utf-8")).get("effort")
+        if used != config.effort:
+            problems.append(f"the run used effort {used!r}, the config says {config.effort!r}")
 
     outputs: dict[str, Extraction] = {}
     for tid, label in sorted(labels.items()):
