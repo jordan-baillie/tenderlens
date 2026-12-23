@@ -1,0 +1,13 @@
+# Allowlist for `gcloud builds submit`: only what the image needs. data/ must never be uploaded.
+/*
+!/pyproject.toml
+!/uv.lock
+!/README.md
+!/Dockerfile
+!/.dockerignore
+!/cloudbuild.yaml
+!/src/
+!/golden/
+/golden/*
+!/golden/manifest.csv
+__pycache__/

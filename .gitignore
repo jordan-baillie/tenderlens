@@ -13,3 +13,8 @@ data/
 
 # Golden set work labels hold verbatim quotes (ToU cl. 5.4): private store only. Never commit.
 *.work.json
+
+# Terraform: state and variable files stay out of the repo
+.terraform/
+*.tfstate*
+*.tfvars
