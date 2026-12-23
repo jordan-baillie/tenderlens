@@ -1,6 +1,7 @@
 # Deploying to Google Cloud
 
-Run these from the repo root on the machine that has `data/raw/austender/`, in this order. You need
+Run these on the machine that has `data/raw/austender/`, in this order, **from the repo folder**
+(`cd` into your `tenderlens` clone first; `ls infra` should list files). You need
 [gcloud](https://cloud.google.com/sdk/docs/install) and
 [Terraform](https://developer.hashicorp.com/terraform/install). Docker isn't needed.
 
@@ -24,6 +25,22 @@ gcloud auth login --update-adc
 gcloud config set project tenderlens-518613
 gcloud auth application-default set-quota-project tenderlens-518613
 ```
+
+Then check that billing is linked to this project. Having a billing account isn't enough.
+
+```bash
+gcloud billing projects describe tenderlens-518613   # needs billingEnabled: true
+```
+
+If it says `false`, or shows no `billingAccountName`, link it. The ID is in the first command's output:
+
+```bash
+gcloud billing accounts list                         # needs an account with OPEN: True
+gcloud billing projects link tenderlens-518613 --billing-account=PASTE-THE-ID
+```
+
+If the list is empty, the billing account belongs to a different Google login or was never finished.
+Make one at https://console.cloud.google.com/billing, signed in as the same account as gcloud.
 
 ## 2. Prepare the project
 
