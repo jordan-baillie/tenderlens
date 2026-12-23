@@ -1,0 +1,1623 @@
+{
+  "schema_version": "0.3.0",
+  "pack": "tenders-au",
+  "tender_id": "F261640",
+  "labeller": "jordan",
+  "minutes_taken": 8,
+  "docs": [
+    "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+    "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+    "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+    "fc09253891bb5a64a9392ed9ba2049a4c1282efbd1711d94837362aa60d75452"
+  ],
+  "prefill": {
+    "model": "claude-opus-5-6",
+    "prompt_version": "2026-12-23.1",
+    "run_at": "2026-12-23T12:53:59Z",
+    "outcomes": {
+      "tender_id": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "title": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "agency": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "approach_type": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "closing_datetime": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "question_cutoff_datetime": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "lodgement": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "estimated_value": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "contract_term": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "conditions_for_participation": {
+        "outcome": "rejected",
+        "items_kept": 0,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "mandatory_requirements": {
+        "outcome": "accepted",
+        "items_kept": 46,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "evaluation_criteria": {
+        "outcome": "accepted",
+        "items_kept": 3,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "insurance_requirements": {
+        "outcome": "accepted",
+        "items_kept": 4,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "briefings": {
+        "outcome": "rejected",
+        "items_kept": 0,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "contact": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "sme_or_indigenous_provisions": {
+        "outcome": "accepted",
+        "items_kept": 6,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "addenda": {
+        "outcome": "accepted",
+        "items_kept": 1,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "category_code": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "bid_structure": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "work_location": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      },
+      "standards_referenced": {
+        "outcome": "accepted",
+        "items_kept": 3,
+        "items_added": 0,
+        "items_dropped": 0
+      },
+      "licences_and_training": {
+        "outcome": "accepted",
+        "items_kept": null,
+        "items_added": null,
+        "items_dropped": null
+      }
+    }
+  },
+  "fields": {
+    "tender_id": {
+      "status": "found",
+      "value": {
+        "tender_id": "F261640",
+        "portal_guid": null
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The addendum shows the same ID. The portal GUID is not in the documents.",
+      "superseded": []
+    },
+    "title": {
+      "status": "found",
+      "value": "Manufacturing data collection and process control platform",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "agency": {
+      "status": "found",
+      "value": "Royal Australian Mint",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Overview",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "approach_type": {
+      "status": "found",
+      "value": "rfq",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "closing_datetime": {
+      "status": "found",
+      "value": {
+        "local": "2027-01-08T15:00:00",
+        "tz_name": "Australia/Canberra",
+        "utc": "2027-01-08T04:00:00Z",
+        "tz_as_written": "ACT local time"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "ATM Details",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The addendum repeats the same closing date and time, so nothing changed.",
+      "superseded": []
+    },
+    "question_cutoff_datetime": {
+      "status": "found",
+      "value": {
+        "local_date": "2026-12-18",
+        "local_time": "17:00:00",
+        "tz_name": "Australia/Canberra",
+        "utc": "2026-12-18T06:00:00Z",
+        "tz_as_written": "ACT local time",
+        "indicative": false,
+        "deadline_text": null
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.1",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": null,
+      "superseded": []
+    },
+    "lodgement": {
+      "status": "found",
+      "value": {
+        "method": "portal",
+        "portal": "austender",
+        "url": null
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.5",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "No web address for lodgement is printed in the documents.",
+      "superseded": []
+    },
+    "estimated_value": {
+      "status": "not_found",
+      "value": null,
+      "evidence": [],
+      "note": "No estimate or budget is given. The maximum contract value in the draft contract is left blank.",
+      "superseded": []
+    },
+    "contract_term": {
+      "status": "found",
+      "value": {
+        "basis": "months",
+        "initial_months": 36,
+        "end_date": null,
+        "extensions": [
+          36
+        ],
+        "arrangement": "contract"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.1",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.1",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Pricing period",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Schedule B of the draft contract marks the option period as not applicable, but the RFQ ranks above the draft contract and the addendum confirms the extension. The addendum also says the three years relate to support. The proposed start is 8 March 2027 (indicative).",
+      "superseded": []
+    },
+    "conditions_for_participation": {
+      "status": "not_found",
+      "value": null,
+      "evidence": [],
+      "note": "The documents state there are no conditions for participation.",
+      "superseded": []
+    },
+    "mandatory_requirements": {
+      "status": "found",
+      "value": [
+        {
+          "text_sha256": "e38436d88e7086d6c8f5ff2ed496cfb069ec015069b0b28c42fa85a4fe5e0988",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e7b2d56c74e95ced388f36708c920c8fa2b6c63ca3507c356ee95c474d87304f",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "abf3903c24d1c4c9cdde4deee66d9e7339a7a02fb67cafe099cd049eecd81d30",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "8fdb80c5cea24d9f7ba09c537495b8387224d21d1db154d937a155918385235d",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "1de4b862efef1e9a1cec716cf34ce52cf87de918c9a67418416ee8726b03776d",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "731bb90d5bac583c407874da2e10c4bf271ffa3af4474280b8d5993ef5213604",
+          "kind": "min_content_format",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d0d6577a4ae1f274e8c767c02940b45f65136d3d8ad346ad59bc1172edc0ab91",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "f7276f01c4c2053ebd8e03d5f1990195b9f636f72fe0580bb79338fbed89bea2",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "428c2731057e51cabde8da7945c72d250362edfe6d5cd98ece7741b4c6adadfe",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "61cf91ec0f07c126f04cc9d463be3fcccc3130b7ac588ac4ac9c562fc697f5f2",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "f7c6fbe27a9b54c61b484dd69db38dc67e57492cc89311cca0c8b52427ace377",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.5",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "High availability",
+              "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+              "doc_role": "addendum",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "19a7ef46708913a41e463f657e81530513759b8de24b59d567feb5ed78484c0e",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.6",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "366ad31159d66d4c415bad8c341aa39e026ff072f46eb6fd7402abe6d78e9e13",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.7",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e08fb51fc1ee5be6b1315943739e7b2068433de0dc515f9b4773368e72c29e61",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "1.8",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e259ac25d53e090d014a0e1887aac02467144c249a97e8cd1cb339d0303c37cd",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.5",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.6",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.1.7",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "54df6b542934c66c2fa0d7285ab07e89a6228b66bf9d0a19095f267f616ba24a",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "0e2cc3918bcc910806c201a01a724c027132e4609b1065d70b79e70d2cfeeadd",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.2.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "8f75215b3b2fb2f06d43d70b4aeb166742026f61e6aae16569d5b10e5e98a7bb",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.2.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "9bae913e868711460e5fa3b4cabacb706fa8634c399e0a86bef73b00580611d7",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "2.2.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "4760ec64983eb1bbc8ce9ae77122231e3bbc764ea2cf3d2ed89ea6eb9de305eb",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "Concurrent users",
+              "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+              "doc_role": "addendum",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "34efadba1a91382eace3320b7e7fa1cf946cff6729cf1f55bee58cbd4b9b81f2",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "3655288d3147be6a0c4bfc933a5f66f3dd1b717f3de78e6b023e3561cb47ca51",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "8c91fe541e26b2daa81d9ea229d1f264fd6a6bc8a1f15058edd904392f5f4620",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "46498097ab738d335b7d0c085cca0a407841adc6e54820705a33ae4ec1727b1d",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.5",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "09e964c3dcde90428e551791e5dc8f47be5f72218c79b4956b8cb4f97d5119a3",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.5.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "6804be16b4580580c223931f0437a4d5ae64a8e193fe42119e9bece3d3b8ca5a",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.5.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "9d468272696d9109004c0b20295d49e07345c68460918ac6450fd5f97670ac3f",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "3.6",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "b71ae199e00cf94a8b5a900f68554670bae0aa73ef0f421357ac416a529b9498",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "4.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "063158cec8c2745730e1fa9ce495cba574f8b6c1cfec788cde88358125c990c9",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "4.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "8761007781ea782252bc4e69ebc4c61dc4c3bb900e844e99f96c842095de71c4",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "5.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "ae872117919348fe92ebed9a825ce5d1636d5a0fdb366bec45008609634b1394",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "5.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "7d3b1310ff09afa94f8c921658ab71fb1328a3ceed06d63ca06b38e8d9c1caa4",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "5.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "a1d8d11d815a016f79594cb853a079f288cc1221b8fa813ac638faa1ae7a8d61",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "6.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "c51082aa80afe02978a133cff1d3e3c930d9823f27e208ea8674fbe1843032b2",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "6.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "bc5dbc587b3444a37d1e3b8e7b8c40a1fa6dbe91fd6079cf04c0d6af51e23558",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "6.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "966bb39fdec33e70c0d775b3ecd13f37f39cc1cc5fa482b9c0660f53b03d68dc",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "6.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "081a646cffdb9ba639c5933989d6338dce31dd5f42acafbee384d622a2ce59fe",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "6.5",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "aade408ff4368e791eb3a865deedec48234d47c2a7571e83013a6acab5ad3538",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "2e257caf47fa84d12550a6a282512d6349c29215e62a3a4ffd091c9b4257bc3e",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.1.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "d07be82a23b5286bc6a53676ac3b02582fe50b4d6fbfa7fc89832b7743422071",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.1.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "641d79f51d553541d3f6b2cd999e2f549e3a4bff207f2d786ce4a2200531a96e",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.1.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "b422fd53be8c615d908c0abe98c8c43e5342914710604ce1dea86a390bfd362d",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.1.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "e85d1a82f90a3a63c6187a5103a41fe8ae482186f21f6a4f6cd7069840ac435b",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "NV1 requirement",
+              "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+              "doc_role": "addendum",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "3b600b4c599680b1ef19b47ad848aad861a074b1a2d04de078b26925431d2a59",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "db4aaa3712f55679e4d9f1188033e2bb63a10abc484a51602340d16374a78a6a",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.4",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.4.1",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.4.2",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            },
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.4.3",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        },
+        {
+          "text_sha256": "319146ba15153944d5749158a990143fcf5f70fd7802bbbf19fe048bc8cc0705",
+          "kind": "essential",
+          "evidence": [
+            {
+              "page": null,
+              "page_label": null,
+              "source_clause": "7.5",
+              "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+              "doc_role": "rft",
+              "char_start": null,
+              "char_end": null
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.1",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.2",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Only the minimum content and format items expressly exclude a bid. Technical items are listed because the RFQ labels them Essential, although responses may identify requirements they cannot fully meet. Desirable and Advice rows are left out. The hardware models (2.1.1 to 2.1.7) and change documentation (7.4.1 to 7.4.3) are grouped under their parent items. The addendum clarified high availability, named users and clearance timing.",
+      "superseded": []
+    },
+    "evaluation_criteria": {
+      "status": "found",
+      "value": [
+        {
+          "criterion_sha256": "0cba38f27d912465d37797469ff5f0705ff7fc20918e62e0a38972db55490c93",
+          "rank": null,
+          "sub_criteria_sha256": [],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        },
+        {
+          "criterion_sha256": "bd427d02c197d6495ee85544f44993fd13fe9d651cf4a13eaa9ab9f9d33ef3e0",
+          "rank": null,
+          "sub_criteria_sha256": [],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        },
+        {
+          "criterion_sha256": "012d7c7200d6f5fa65028e248077eb2214d2e16db1e70205e57274b9d744b913",
+          "rank": null,
+          "sub_criteria_sha256": [],
+          "weighting_pct": null,
+          "stage": null,
+          "weighted": false
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "All three criteria count equally. No percentages are given, so no weighting or rank is recorded.",
+      "superseded": []
+    },
+    "insurance_requirements": {
+      "status": "found",
+      "value": [
+        {
+          "type": "Workers compensation",
+          "amount": null,
+          "currency": "AUD"
+        },
+        {
+          "type": "Public liability",
+          "amount": "10000000",
+          "currency": "AUD"
+        },
+        {
+          "type": "Professional indemnity",
+          "amount": "2000000",
+          "currency": "AUD"
+        },
+        {
+          "type": "Product liability",
+          "amount": "10000000",
+          "currency": "AUD"
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "14.4",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "14.4",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "14.4",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "14.4",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "14.4.2",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The dollar amounts are stated as aggregate totals, not per claim, though a draft contract clause describes them as per claim. No amount is set for workers compensation, which follows the law.",
+      "superseded": []
+    },
+    "briefings": {
+      "status": "not_found",
+      "value": null,
+      "evidence": [],
+      "note": "The RFQ says no briefings or site inspections will be held, and Addendum 1 does not add any.",
+      "superseded": []
+    },
+    "contact": {
+      "status": "found",
+      "value": {
+        "name_or_role": "Mark Fitzpatrick, Lead Industrial Engineer",
+        "email": "mark.fitzpatrick@ramint.gov.au"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.6.(a)",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.6.(a)",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Complaints go to a separate procurement mailbox.",
+      "superseded": []
+    },
+    "sme_or_indigenous_provisions": {
+      "status": "found",
+      "value": [
+        "d9f94e5f03e77273dae23fddac871f34b71680d08e2c704b80713cb78fc816fc",
+        "68d7d773355693f8434cdccef2a189b36471a134ed0afd4396395849974910f8",
+        "e301df416c68c3baee84e41fad94716dc4b84f893b27f71e0686213caf3c0d20",
+        "81c783024cebae1bc248e88616968e8be29807c72c2cf5382d44ae25ba15e202",
+        "1a37ebfb1c6feb6186811775fce1e2e7f96fd0a7b23cf93a405ffabb8bd9bd1d",
+        "af4aec9b2b8d395edbc075edd6a07510e1f5a315cad929f2125a763eb977e3f6"
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "2.4",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "4.8.2",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "4.8.3",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "4.8.4",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "23.1.1",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "23.1.2",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Response form questions about Indigenous ownership are left out. The draft contract also asks sellers to say whether a proposed subcontractor is Indigenous owned when seeking consent (clause 4.2.2).",
+      "superseded": []
+    },
+    "addenda": {
+      "status": "found",
+      "value": [
+        {
+          "id": "Addendum 1",
+          "date": "2026-12-17",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81"
+        }
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Title",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Addendum Details",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "It answers supplier questions and attaches Revision 2 of the RFQ, which adds a pricing table for the extension period.",
+      "superseded": []
+    },
+    "category_code": {
+      "status": "found",
+      "value": "43230000",
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Cover",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Printed on the RFQ cover and matches the code on the AusTender notice page.",
+      "superseded": []
+    },
+    "bid_structure": {
+      "status": "found",
+      "value": {
+        "joint_bids_allowed": null,
+        "alternative_tenders_allowed": "conditional"
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "2.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Alternatives need to be allowed by the RFQ or agreed in writing before closing. The documents set no rule on consortium or joint bids; joint ventures appear only in a question about Indigenous ownership. Subcontracting is allowed with consent.",
+      "superseded": []
+    },
+    "work_location": {
+      "status": "found",
+      "value": {
+        "address": "Royal Australian Mint, 62-114 Denison St, Deakin ACT 2600",
+        "region": "Deakin",
+        "states": [
+          "ACT"
+        ]
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "7.1.3",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Contract Terms",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The street address is the Buyer's address in the draft contract. Software is delivered digitally and most support is expected to be remote.",
+      "superseded": []
+    },
+    "standards_referenced": {
+      "status": "found",
+      "value": [
+        "ISO 14001",
+        "Protective Security Policy Framework (PSPF)",
+        "Commonwealth Information Security Manual (ISM)"
+      ],
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "7.1.4",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "13.1.1",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "The RFQ also cites the web accessibility guidelines (WCAG), but Addendum 1 says they do not apply to this platform, so they are left out. Applicable Australian and international standards are also required in general terms without being named.",
+      "superseded": []
+    },
+    "licences_and_training": {
+      "status": "found",
+      "value": {
+        "items": [
+          "NV1 (or higher) security clearance for all personnel who access the Buyer's IT systems and servers, on site or remotely",
+          "Appropriate formal training for seller personnel on any software they use",
+          "Vetting or suitability screening normally required for the Buyer's staff, if the Buyer notifies the seller"
+        ],
+        "non_exhaustive": false
+      },
+      "evidence": [
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "1.2.2.(b)",
+          "doc_sha256": "ba3f26b4ae788899d7e4e8d4914a84c43f1704f6ba801cf81648520d1ed4153d",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "NV1 requirement",
+          "doc_sha256": "2f1aed35d7397f9a6f0b4f95d9754c38ff97e3f7efb6fa17a6eb7df12b39ae81",
+          "doc_role": "addendum",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "4.1.1",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "4.4.3",
+          "doc_sha256": "0064302401f58291504e4d3f7eb607ba0a3f7d4e9170c2c7b5b0e26e6f4eebe3",
+          "doc_role": "contract",
+          "char_start": null,
+          "char_end": null
+        }
+      ],
+      "note": "Addendum 1 says the clearance can be obtained after closing, before first system access. The Mint can sponsor applicants, but the seller pays the application costs.",
+      "superseded": []
+    }
+  }
+}
