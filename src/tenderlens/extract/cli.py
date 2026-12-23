@@ -44,6 +44,13 @@ def _summary(result: Extraction) -> str:
     )
 
 
+def _write_problems(path: Path, problems: dict[str, Log]) -> None:
+    """Replace the entries of the tenders just run. A run can be resumed a few tenders at a time, so keep the rest."""
+    old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    entries = [e for e in old if e["tender_id"] not in problems] + [e for log in problems.values() for e in log]
+    path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tenderlens-extract", description=__doc__.split("\n")[0] if __doc__ else None)
     p.add_argument("tender_id", nargs="*", help="tender IDs from golden/manifest.csv; or use --split")
@@ -139,9 +146,7 @@ def main(argv: list[str] | None = None) -> int:
             print(_summary(result), flush=True)
             if not result.usage.cached:
                 spent += result.usage.cost_usd or 0.0
-    with (run_dir / "problems.jsonl").open("w", encoding="utf-8") as f:
-        for pack in packs:
-            f.writelines(json.dumps(entry, ensure_ascii=False) + "\n" for entry in problems.get(pack.tender_id, []))
+    _write_problems(run_dir / "problems.jsonl", problems)
     counts = Counter(e["problem"].split(":")[0] for log in problems.values() for e in log)
     for problem, n in counts.most_common():
         print(f"  {n} x {problem}")

@@ -480,3 +480,11 @@ def test_downloaded_pack_is_found_through_its_manifest_and_zips(
     pack = load.pack_from_downloads(root / "austender" / "manifest.csv", "T/1", tmp_path / "data" / "labels", None)
     assert [d.file for d in pack.docs] == ["pack.zip/Part A.pdf"]
     assert pack.skipped == {"pack.zip/plan.dwg": "not a PDF, Word or Excel file"}
+
+
+def test_problems_of_tenders_not_rerun_are_kept(tmp_path: Path) -> None:
+    path = tmp_path / "problems.jsonl"
+    cli._write_problems(path, {"A": [{"tender_id": "A", "problem": "x"}], "B": [{"tender_id": "B", "problem": "x"}]})
+    cli._write_problems(path, {"A": [{"tender_id": "A", "problem": "y"}]})
+    left = [json.loads(line) for line in path.read_text().splitlines()]
+    assert [(e["tender_id"], e["problem"]) for e in left] == [("B", "x"), ("A", "y")]
