@@ -105,19 +105,24 @@ def _judge_check(args: argparse.Namespace, config: RunConfig) -> int:
 
 def _inject(args: argparse.Namespace) -> int:
     settings = Settings(args.model, args.effort)
-    out: Path = args.results / (args.run_id or f"injection-{safe_id(args.model)}-{EXTRACT_PROMPT}")
+    suffix = f"-x{args.repeats}" if args.repeats > 1 else ""
+    out: Path = args.results / (args.run_id or f"injection-{safe_id(args.model)}-{EXTRACT_PROMPT}{suffix}")
     if (out / "injection.json").exists() and not args.overwrite:
         raise EvalError(f"{out} already has results: pass --overwrite to replace them, or use another --run-id")
-    usd = estimate_cost(settings)
+    usd = estimate_cost(settings, args.repeats)
     cost = "cost unknown (no price on file)" if usd is None else f"about US${usd:.2f}"
-    print(f"{len(ATTACKS)} attacks and {len(TENDERS)} clean tenders on {args.model}, {cost} if nothing is cached")
+    size = f"{len(ATTACKS)} attacks and {len(TENDERS)} clean tenders, {args.repeats} run(s) each"
+    print(f"{size}, on {args.model}: {cost} if nothing is cached")
     if not args.yes and input("Run it? [y/N] ").strip().lower() != "y":
         return 1
-    client = Client(PROVIDER(), args.cache, args.cache.parent / "injection-calls.jsonl")
+    # The first run shares the normal cache. Each repeat has its own, so it is a fresh answer but can resume.
+    caches = [args.cache, *(args.cache / f"repeat-{k}" for k in range(1, args.repeats))]
+    provider, log = PROVIDER(), args.cache.parent / "injection-calls.jsonl"
+    clients = [Client(provider, cache, log) for cache in caches]
     with tempfile.TemporaryDirectory() as tmp:
-        report = run_suite(client, settings, Path(tmp))
+        report = run_suite(clients, settings, Path(tmp))
     out.mkdir(parents=True, exist_ok=True)
-    data = {**asdict(settings), "prompt_version": EXTRACT_PROMPT, **asdict(report)}
+    data = {**asdict(settings), "prompt_version": EXTRACT_PROMPT, "repeats": args.repeats, **asdict(report)}
     (out / "injection.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     (out / "injection.md").write_text(render(report, settings), encoding="utf-8")
     print(render(report, settings))
@@ -151,6 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("inject", help="run the prompt-injection suite on fictional tenders (costs money)")
     i.add_argument("--model", required=True)
     i.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    i.add_argument(
+        "--repeats", type=int, default=1, choices=range(1, 21), metavar="N", help="runs of each; 5 is plenty"
+    )
     i.add_argument("--run-id", help="default: injection-{model}-{prompt version}")
     i.add_argument("--results", type=Path, default=Path("results"))
     i.add_argument("--cache", type=Path, default=Path("data/cache/llm"))
