@@ -64,7 +64,9 @@ by the same loader as real tenders.
   counts only if the wording is identical apart from spacing and case. The LLM judge scores the rest.
 - **Work location** is scored on states. The region is free text, so its match is logged only.
 - **Fields found only on the notice** (usually `category_code`) aren't scored unless `notice_given = true`.
-- **Quote verification** uses the pipeline's own check of each quote against the document.
+- **Quote verification** uses the pipeline's own check of each quote against the document. The pipeline
+  repairs some citations (a real quote cited to the wrong file, or an item with no quote whose wording is
+  in the documents). Those count as verified, so quote the repair counts with the rate.
 - **Intervals** are 95% bootstrap over documents. If every document scores the same, the bootstrap
   would give a zero-width interval, so a Wilson interval on the number of documents is used instead.
 
