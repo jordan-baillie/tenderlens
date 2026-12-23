@@ -137,9 +137,9 @@
         "items_dropped": null
       },
       "standards_referenced": {
-        "outcome": "accepted",
+        "outcome": "edited",
         "items_kept": 2,
-        "items_added": 0,
+        "items_added": 2,
         "items_dropped": 0
       },
       "licences_and_training": {
@@ -1175,7 +1175,9 @@
       "status": "found",
       "value": [
         "Manuals of Standards issued by the Civil Aviation Safety Authority (CASA)",
-        "Aeromedical Society of Australasia (ASA) Standards for Aeromedical Services, Version 1.0 (2020)"
+        "Aeromedical Society of Australasia (ASA) Standards for Aeromedical Services, Version 1.0 (2020)",
+        "Protective Security Policy Framework (PSPF)",
+        "Australian Government Information Security Manual (ISM)"
       ],
       "evidence": [
         {
@@ -1195,9 +1197,27 @@
           "doc_role": "rft",
           "char_start": null,
           "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Regulatory Parameters, Policies",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
+        },
+        {
+          "page": null,
+          "page_label": null,
+          "source_clause": "Part A2, Regulatory Parameters, Policies",
+          "doc_sha256": "9d746087e401b08ddf14c9ae4270e43cf3e56b1ca529afe4a278f79ec99167c7",
+          "doc_role": "rft",
+          "char_start": null,
+          "char_end": null
         }
       ],
-      "note": "No AS, AS/NZS or ISO numbers appear in any document. Both are kept because Part A2 lists both under its heading for standards. The CASA manuals are compulsory; the ASA standard is encouraged but optional. The Protective Security Policy Framework and the Information Security Manual are also cited, but as policies rather than standards.",
+      "note": "No AS, AS/NZS or ISO numbers appear in any document. The CASA manuals and the ASA standard are kept because Part A2 lists both under its heading for standards; the CASA manuals are compulsory and the ASA standard is encouraged but optional. The security framework and manual are included although Part A2 lists them as policies, to match how other tenders in the golden set treat them.",
       "superseded": []
     },
     "licences_and_training": {
