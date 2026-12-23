@@ -94,3 +94,38 @@ file; only values, hashes and pages are committed. See [golden/README.md](golden
 uv sync
 uv run pytest -q && uv run ruff check . && uv run mypy
 ```
+
+## Extraction pipeline
+
+Reads a tender's PDF and Word files, asks a model for the 22 schema fields with quotes, and checks
+every quote against the document text.
+
+```mermaid
+flowchart LR
+  D[PDF / Word files] --> T[text by page<br/>OCR for scanned pages]
+  T --> C[split only if the pack<br/>is too long for one call]
+  C --> M[model<br/>cached, cost logged]
+  M --> Q{quote in the<br/>document?}
+  Q --> V[types valid?<br/>one repair call if not]
+  V --> N{agrees with<br/>the notice?}
+  N --> O[pass / review / fail<br/>per field]
+```
+
+```bash
+uv sync --extra prefill
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+# scanned pages also need Tesseract: brew install tesseract, or apt install tesseract-ocr
+
+uv run tenderlens-extract --split dev --model claude-haiku-5-5 --dry-run   # files and cost, no model calls
+uv run tenderlens-extract --split dev --model claude-haiku-5-5             # shows the cost, asks first
+```
+
+Each run writes `data/runs/{run_id}/` (private: it holds quotes): `config.json`, `documents.json`
+(what was sent and what was skipped), `calls.jsonl` (tokens, cost and latency per call) and
+`outputs/{tender}.json` in the format of `tenderlens.schema.extraction`.
+
+- Files come from the downloader's manifest, or from a folder with `--inventory`.
+- Re-running is free for calls already cached. `--fresh` ignores the cache, for noise runs.
+- It refuses the held-out test split without `--allow-test`, and refuses the model that pre-filled the labels.
+- Model fallbacks are off, so a refusal counts as an error instead of another model's answer.
+- Spreadsheets aren't read. `documents.json` lists them, and requirements that exist only there are missed.

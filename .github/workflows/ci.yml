@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update -q && sudo apt-get install -yq tesseract-ocr
       - run: uv sync --locked --extra prefill
       - run: uv run ruff check .
       - run: uv run ruff format --check .
