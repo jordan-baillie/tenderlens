@@ -8,8 +8,10 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
     "mammoth>=1.8",
+    "pillow>=13.0.0",
     "pydantic>=2.10",
     "pypdf>=5",
+    "pypdfium2>=5.16.0",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +28,7 @@ prefill = [
 [project.scripts]
 tenderlens-austender = "tenderlens.ingest.cli:main"
 tenderlens-label = "tenderlens.golden.cli:main"
+tenderlens-extract = "tenderlens.extract.cli:main"
 tenderlens-eval = "tenderlens.evals.cli:main"
 
 [build-system]
@@ -53,7 +56,7 @@ plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["keyring", "playwright.*", "mammoth"]
+module = ["keyring", "playwright.*", "mammoth", "pypdfium2"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
