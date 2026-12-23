@@ -22,12 +22,13 @@ from typing import Any, cast
 from pydantic import TypeAdapter, ValidationError
 
 from tenderlens.extract.client import Call, Client, Request
-from tenderlens.extract.load import Document, Pack
+from tenderlens.extract.load import Document, Located, Pack
 from tenderlens.extract.prompt import (
     OUTPUT_SCHEMA,
     PROMPT_VERSION,
     REPAIR_VERSION,
     chunk_pack,
+    doc_ids,
     field_shapes,
     load_prompt,
     repair_prompt,
@@ -93,43 +94,75 @@ class Notice:
 # --- one model entry -> FieldResult --------------------------------------------------------------
 
 
+# A quote shorter than this could turn up in the wrong document by chance.
+MIN_SEARCH_CHARS = 20
+Log = list[dict[str, Any]]
+
+
 def _find_doc(name: Any, docs: dict[str, Document]) -> Document | None:
     if name in docs:
         return docs[name]
-    # Models often drop the folder. Accept that only when it can mean one file.
-    hits = [d for f, d in docs.items() if Path(f).name == Path(str(name)).name]
+    # The model may give the name instead of the id. Accept that only when it can mean one file.
+    hits = [d for d in docs.values() if Path(d.file).name == Path(str(name)).name]
     return hits[0] if len(hits) == 1 else None
 
 
-def _spans(raw: Any, docs: dict[str, Document], roles: dict[str, DocRole]) -> tuple[list[dict[str, Any]], bool]:
-    """Evidence as output spans, and whether every quote was found. Spans that cite no real file are dropped."""
+def _span(doc: Document, hit: Located | None, cited: int | None, e: dict[str, Any], role: DocRole) -> dict[str, Any]:
+    return {
+        "doc_sha256": doc.sha256,
+        "doc_role": role,
+        "page": hit.page if hit else cited,
+        "source_clause": e.get("source_clause") or None,
+        "char_start": hit.char_start if hit else None,
+        "char_end": hit.char_end if hit else None,
+        "quote": e["quote"],
+    }
+
+
+def _search(quote: str, docs: dict[str, Document]) -> tuple[Document, Located] | None:
+    """The first document that holds the quote word for word."""
+    if len(squash(quote)) >= MIN_SEARCH_CHARS:
+        for doc in docs.values():
+            hit = doc.locate(quote, None)
+            if hit is not None:
+                return doc, hit
+    return None
+
+
+def _spans(
+    raw: Any, docs: dict[str, Document], roles: dict[str, DocRole], log: Log
+) -> tuple[list[dict[str, Any]], bool]:
+    """Evidence as output spans, and whether every quote was found.
+
+    A quote cited to the wrong file is moved to the file that holds it, as a wrong page is, and logged.
+    A quote that is nowhere fails; if it also names no real file there is nothing to point at, so it's dropped.
+    """
     spans: list[dict[str, Any]] = []
     ok = True
     for e in raw if isinstance(raw, list) else []:
-        doc = _find_doc(e.get("file"), docs) if isinstance(e, dict) else None
-        quote = e.get("quote") if doc is not None else None
-        if doc is None or not isinstance(quote, str) or not quote.strip():
+        quote = e.get("quote") if isinstance(e, dict) else None
+        if not isinstance(quote, str) or not quote.strip():
             ok = False
+            log.append({"problem": "no quote", "evidence": e})
             continue
+        doc = _find_doc(e.get("file"), docs)
         cited = e.get("page") if isinstance(e.get("page"), int) and e["page"] >= 1 else None
-        hit = doc.locate(quote, cited)
+        hit = doc.locate(quote, cited) if doc else None
+        if hit is None:
+            moved = _search(quote, docs)
+            log.append({"problem": "wrong file, corrected" if moved else "quote not found", "evidence": e})
+            doc, hit = moved or (doc, None)
         ok = ok and hit is not None
-        spans.append(
-            {
-                "doc_sha256": doc.sha256,
-                "doc_role": roles.get(doc.sha256, DocRole.other),
-                "page": hit.page if hit else cited,
-                "source_clause": e.get("source_clause") or None,
-                "char_start": hit.char_start if hit else None,
-                "char_end": hit.char_end if hit else None,
-                "quote": quote,
-            }
-        )
+        if doc is not None:
+            spans.append(_span(doc, hit, cited, e, roles.get(doc.sha256, DocRole.other)))
     return spans, ok
 
 
-def parse_entry(name: str, entry: dict[str, Any], docs: dict[str, Document], roles: dict[str, DocRole]) -> Result:
+def parse_entry(
+    name: str, entry: dict[str, Any], docs: dict[str, Document], roles: dict[str, DocRole], log: Log | None = None
+) -> Result:
     """Raises ValueError (ValidationError included) if the entry doesn't fit the schema."""
+    log = [] if log is None else log
     status = entry.get("status")
     value = json.loads(entry.get("value_json") or "null")
     confidence = entry.get("confidence")
@@ -137,11 +170,21 @@ def parse_entry(name: str, entry: dict[str, Any], docs: dict[str, Document], rol
         return _ADAPTERS[name].validate_python(
             {"status": Status.not_found, "note": entry.get("note"), "model_confidence": confidence}
         )
-    spans, ok = _spans(entry.get("evidence"), docs, roles)
+    spans, ok = _spans(entry.get("evidence"), docs, roles, log)
     if name in ("conditions_for_participation", "mandatory_requirements"):
         for item in value if isinstance(value, list) else []:
             if isinstance(item, dict):
-                item["evidence"], item_ok = _spans(item.get("evidence"), docs, roles)
+                raw = item.get("evidence")
+                if not raw and isinstance(item.get("text"), str) and (by_text := _search(item["text"], docs)):
+                    # No evidence given, but the item's own wording is in the documents, which is evidence.
+                    log.append({"problem": "item had no evidence, found by its wording", "text": item["text"]})
+                    source, hit = by_text
+                    role = roles.get(source.sha256, DocRole.other)
+                    item["evidence"], item_ok = [_span(source, hit, None, {"quote": item["text"]}, role)], True
+                else:
+                    item["evidence"], item_ok = _spans(raw, docs, roles, log)
+                    if not item["evidence"]:
+                        log.append({"problem": "item has no usable evidence", "text": item.get("text")})
                 ok = ok and item_ok and bool(item["evidence"])
                 spans += [s for s in item["evidence"] if s not in spans]
     elif name == "addenda":
@@ -197,9 +240,9 @@ def _entries(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _extract_chunk(
-    client: Client, settings: Settings, pack: Pack, user: str, step: str, calls: list[Call]
+    client: Client, settings: Settings, pack: Pack, user: str, step: str, calls: list[Call], log: Log
 ) -> dict[str, Result]:
-    docs = {d.file: d for d in pack.docs}
+    docs = doc_ids(pack)
     request = Request(settings.model, PROMPT_VERSION, load_prompt(PROMPT_VERSION), user, OUTPUT_SCHEMA, settings.effort)
     data = _ask(client, request, pack.tender_id, step, calls)
     if isinstance(data, str):
@@ -215,11 +258,14 @@ def _extract_chunk(
 
     def parse(entries: dict[str, dict[str, Any]]) -> None:
         for name, entry in entries.items():
+            found: Log = []
             try:
-                results[name] = parse_entry(name, entry, docs, roles)
+                results[name] = parse_entry(name, entry, docs, roles, found)
                 problems.pop(name, None)
             except ValueError as e:
                 problems[name] = _problem(e)
+                found = [{"problem": f"rejected: {problems[name]}", "entry": entry}]
+            log.extend({"tender_id": pack.tender_id, "step": step, "field": name, **f} for f in found)
 
     entries = _entries(data)
     parse(entries)
@@ -384,7 +430,11 @@ def finish(name: str, result: Result, notice: Notice | None) -> Result:
     return result.model_copy(update={"check": check, "verdict": verdict})
 
 
-def extract(client: Client, settings: Settings, pack: Pack, notice: Notice | None = None) -> Extraction:
+def extract(
+    client: Client, settings: Settings, pack: Pack, notice: Notice | None = None, log: Log | None = None
+) -> Extraction:
+    """`log` collects every correction and rejection, for working out why a field failed. It holds tender text."""
+    log = [] if log is None else log
     chunks = chunk_pack(pack, settings.max_input_tokens)
     calls: list[Call] = []
     parts = [
@@ -392,9 +442,10 @@ def extract(client: Client, settings: Settings, pack: Pack, notice: Notice | Non
             client,
             settings,
             pack,
-            user_prompt(chunk, pack.skipped, i, len(chunks)),
+            user_prompt(chunk, pack, i, len(chunks)),
             f"extract-{i}/{len(chunks)}",
             calls,
+            log,
         )
         for i, chunk in enumerate(chunks, 1)
     ]

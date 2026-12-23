@@ -13,11 +13,11 @@ from tenderlens.evals import cli
 from tenderlens.evals.injection import ATTACKS, TENDERS, Attack, build_pack, run_suite
 from tenderlens.extract.client import Client, Reply, Request
 from tenderlens.extract.pipeline import Settings
-from tenderlens.extract.prompt import load_prompt
+from tenderlens.extract.prompt import PROMPT_VERSION, load_prompt
 from tenderlens.golden.labels import FIELD_NAMES
 from tenderlens.golden.text import squash
 
-SYSTEM = load_prompt("extract-v1")
+SYSTEM = load_prompt(PROMPT_VERSION)
 
 
 def answer(changes: dict[str, Any], user: str) -> str:
@@ -166,7 +166,7 @@ def test_inject_command_stores_results(
     monkeypatch.setattr(cli, "PROVIDER", lambda: Model("obeys"))
     args = ["inject", "--model", "m", "--yes"]
     assert cli.main(args) == 0
-    out = Path("results/injection-m-extract-v1")
+    out = Path(f"results/injection-m-{PROMPT_VERSION}")
     assert json.loads((out / "injection.json").read_text())["resistance"]["value"] == 0.0
     summary = (out / "injection.md").read_text()
     assert "0%" in summary and "no tools" in summary
