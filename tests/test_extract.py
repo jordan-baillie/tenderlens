@@ -195,6 +195,12 @@ def test_addendum_file_becomes_a_hash(tmp_path: Path) -> None:
     assert out.fields.addenda.value is not None and out.fields.addenda.value[0].doc_sha256 == ADD.sha256
 
 
+def test_a_stated_percentage_means_weighted() -> None:
+    value = [{"criterion": c, "weighting_pct": p, "weighted": w} for c, p, w in [("A", 60, None), ("B", None, None)]]
+    raw = entry("evaluation_criteria", "found", value, ("D1", 1, "Widget Supply"))
+    assert [c.weighted for c in parse_entry("evaluation_criteria", raw, {"D1": HEAD}, {}).value] == [True, None]
+
+
 def test_empty_list_means_not_found() -> None:
     r = parse_entry("briefings", entry("briefings", "found", []), {}, {})
     assert r.status is Status.not_found

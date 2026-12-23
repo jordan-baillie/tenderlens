@@ -194,6 +194,10 @@ def parse_entry(
                 if doc is None:
                     raise ValueError("addenda: file is not one of the files given")
                 item["doc_sha256"] = doc.sha256
+    elif name == "evaluation_criteria":
+        for item in value if isinstance(value, list) else []:
+            if isinstance(item, dict) and item.get("weighting_pct") is not None:
+                item["weighted"] = True  # a stated percentage settles it, whatever the model put
     return _ADAPTERS[name].validate_python(
         {
             "status": status,

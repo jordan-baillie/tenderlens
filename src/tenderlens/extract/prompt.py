@@ -12,7 +12,7 @@ from tenderlens.extract.load import Document, Pack
 from tenderlens.golden.labels import FIELD_NAMES, DocRole
 from tenderlens.golden.text import Page
 
-PROMPT_VERSION = "extract-v2"
+PROMPT_VERSION = "extract-v3"
 REPAIR_VERSION = "repair-v1"
 STATUSES = ["found", "not_found", "ambiguous"]
 CHARS_PER_TOKEN = 3.0  # deliberately low, so size estimates err on the high side
