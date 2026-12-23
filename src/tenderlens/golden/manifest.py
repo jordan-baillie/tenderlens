@@ -22,15 +22,17 @@ class GoldenRow:
     minutes_taken: str = ""
     labelled_at: str = ""  # ISO 8601 UTC, set on export
     schema_version: str = ""
+    prefill_model: str = ""  # model that suggested values; empty means labelled by hand
 
 
 FIELDNAMES = [f.name for f in fields(GoldenRow)]
+_OLD_FIELDNAMES = FIELDNAMES[:-1]  # before prefill_model (2026-12-23)
 
 
 def read(path: Path) -> list[GoldenRow]:
     with path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        if reader.fieldnames != FIELDNAMES:
+        if reader.fieldnames not in (FIELDNAMES, _OLD_FIELDNAMES):
             raise ValueError(f"{path}: expected columns {FIELDNAMES}, got {reader.fieldnames}")
         return [GoldenRow(**r) for r in reader]
 

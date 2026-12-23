@@ -280,10 +280,43 @@ class WorkLabel(_LabelBase):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
 
 
+class Outcome(StrEnum):
+    """What the labeller did with a model's suggestion for one field."""
+
+    accepted = "accepted"  # final status and value equal the suggestion
+    edited = "edited"  # same status, different value (or ambiguous either side)
+    rejected = "rejected"  # model said found, labeller said not_found
+    missed = "missed"  # model said not_found or couldn't tell, labeller found it
+    no_suggestion = "no_suggestion"  # model gave nothing usable for this field
+
+
+class FieldOutcome(Strict):
+    outcome: Outcome
+    items_kept: int | None = Field(default=None, ge=0, description="list fields: suggested items kept as is")
+    items_added: int | None = Field(default=None, ge=0, description="list fields: items the model missed")
+    items_dropped: int | None = Field(default=None, ge=0, description="list fields: suggested items removed")
+
+
+class PrefillRecord(Strict):
+    """Discloses that a model suggested values, which one, and what the labeller did with each field."""
+
+    model: str = Field(min_length=1, description="the model that actually answered (fallbacks included)")
+    prompt_version: str = Field(min_length=1)
+    run_at: datetime
+    outcomes: dict[str, FieldOutcome]
+
+    @model_validator(mode="after")
+    def _every_field(self) -> Self:
+        if sorted(self.outcomes) != sorted(FIELD_NAMES):
+            raise ValueError("outcomes must cover every field")
+        return self
+
+
 class PublicLabel(_LabelBase):
     labeller: str
     minutes_taken: int = Field(gt=0)
     docs: list[str] = Field(min_length=1, description="sha256 of every file in the pack")
+    prefill: PrefillRecord | None = Field(default=None, description="null means labelled by hand, unassisted")
     fields: PublicFields
 
 
@@ -394,7 +427,7 @@ def _private_texts(fields: dict[str, Any]) -> list[str]:
     return texts
 
 
-def to_public(label: WorkLabel) -> PublicLabel:
+def to_public(label: WorkLabel, prefill: PrefillRecord | None = None) -> PublicLabel:
     """Drop quotes, swap file names for sha256, hash private wording. Raises ValueError if the label isn't ready."""
     problems = check_work(label, for_export=True)
     if problems:
@@ -426,6 +459,7 @@ def to_public(label: WorkLabel) -> PublicLabel:
             "labeller": label.labelling.labeller,
             "minutes_taken": label.labelling.minutes_taken,
             "docs": sorted({d.sha256 for d in label.docs}),
+            "prefill": prefill.model_dump(mode="json") if prefill else None,
             "fields": fields,
         }
     )
@@ -434,7 +468,7 @@ def to_public(label: WorkLabel) -> PublicLabel:
 def blank_work_label(
     tender_id: str, docs: list[WorkDoc], labeller: str, started_at: datetime, schema_ref: str | None
 ) -> WorkLabel:
-    """Identifiers and the file list only. No field values: pre-filling would anchor the labeller."""
+    """Identifiers and the file list only. Model suggestions live in a separate file until you accept them."""
     blank: dict[str, dict[str, object]] = {n: {} for n in FIELD_NAMES}
     return WorkLabel.model_validate(
         {

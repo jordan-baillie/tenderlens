@@ -1,6 +1,8 @@
 """tenderlens-label: make, check and export golden set labels.
 
 new        blank private work label for one tender (identifiers and file list only)
+prefill    ask a model to suggest every field, with quotes; you accept, edit or reject them in serve
+serve      label in your browser
 check      validate a work label: typos, missing fields, status rules
 export     write the public label (no quotes) and update golden/manifest.csv
 validate   check every public label and the manifest (also run by the tests)
@@ -13,12 +15,13 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from tenderlens.golden import manifest
+from tenderlens.golden import manifest, prefill
 from tenderlens.golden.docs import DOWNLOAD_MANIFEST, from_download_manifest, from_folder
 from tenderlens.golden.labels import (
     FIELD_NAMES,
@@ -32,6 +35,7 @@ from tenderlens.golden.labels import (
     to_public,
     version_problem,
 )
+from tenderlens.golden.serve import DocFinder
 from tenderlens.schema.tenders_au import SCHEMA_VERSION
 
 GOLDEN = Path("golden")
@@ -113,8 +117,12 @@ def export_label(golden: Path, work_dir: Path, tender_id: str) -> tuple[bool, li
     if isinstance(loaded, list):
         return False, loaded
     row = manifest.find(rows, loaded.tender_id)
+    record = None
+    sugg_path = prefill.suggestions_path(_work_path(work_dir, tender_id))
     try:
-        public = to_public(loaded)
+        if sugg_path.exists():
+            record = prefill.prefill_record(loaded, json.loads(sugg_path.read_text(encoding="utf-8")))
+        public = to_public(loaded, record)
     except ValueError as e:
         return False, ["not exported, fix these first:", *str(e).splitlines()]
     out = labels_dir / f"{safe_id(public.tender_id)}.json"
@@ -124,8 +132,13 @@ def export_label(golden: Path, work_dir: Path, tender_id: str) -> tuple[bool, li
     row.minutes_taken = str(public.minutes_taken)
     row.labelled_at = datetime.now(UTC).isoformat(timespec="seconds")
     row.schema_version = public.schema_version
+    row.prefill_model = record.model if record else ""
     manifest.write(man_path, rows)
-    return True, [f"wrote {out} (no quotes) and updated {man_path}"]
+    messages = [f"wrote {out} (no quotes) and updated {man_path}"]
+    if record:
+        counts = Counter(o.outcome.value for o in record.outcomes.values())
+        messages.append(f"pre-fill by {record.model}: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    return True, messages
 
 
 def cmd_export(args: argparse.Namespace) -> int:
@@ -150,26 +163,72 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _finder(args: argparse.Namespace) -> DocFinder:
+    return DocFinder(
+        tender_id=args.tender_id,
+        work_dir=Path(args.work_dir),
+        docs_dir=Path(args.docs) if args.docs else None,
+        download_root=Path(args.download_manifest).parent,
+    )
+
+
+ASK_FACTORY = prefill.anthropic_ask  # tests swap this for a fake
+
+
+def cmd_prefill(args: argparse.Namespace) -> int:
+    work_path = _work_path(Path(args.work_dir), args.tender_id)
+    out = prefill.suggestions_path(work_path)
+    if out.exists() and not args.force:
+        print(f"error: {out} exists; use --force to ask again (it replaces the old suggestions)", file=sys.stderr)
+        return 1
+    loaded = _load_work(work_path)
+    if isinstance(loaded, list):
+        print("\n".join(loaded), file=sys.stderr)
+        return 1
+    texts, skipped = prefill.collect_texts(loaded, _finder(args).find)
+    for file, reason in skipped.items():
+        print(f"  skipping {file}: {reason}")
+    if not texts:
+        print("error: no readable PDF or Word files; check the paths with `serve` first", file=sys.stderr)
+        return 1
+    ask, count = ASK_FACTORY(args.model, args.effort)
+    system, user = prefill.prompt_for(texts, skipped)
+    tokens = count(system, user)
+    if tokens > prefill.MAX_INPUT_TOKENS:
+        print(f"error: {tokens:,} tokens is too much for one call; tell Claude in the project", file=sys.stderr)
+        return 1
+    usd = prefill.estimate_usd(args.model, tokens)
+    cost = f"about US${usd:.2f}" if usd is not None else "cost unknown for this model"
+    print(f"{len(texts)} file(s), {tokens:,} input tokens, {cost}. Takes a few minutes.")
+    if not args.yes and input("Go ahead? [y/N] ").strip().lower() != "y":
+        print("cancelled; nothing sent")
+        return 1
+    reply = ask(system, user)
+    sugg = prefill.build_suggestions(loaded, reply, texts, skipped, args.model)
+    _dump(out, sugg)
+    fields = sugg["fields"].values()
+    ready = sum(f["acceptable"] for f in fields)
+    print(f"saved {out} (private). {reply.model} suggested {len(sugg['fields'])} field(s); {ready} pass every check.")
+    print(f"next: tenderlens-label serve {args.tender_id}")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
-    from tenderlens.golden.serve import App, DocFinder, ensure_pdfjs, serve
+    from tenderlens.golden.serve import App, ensure_pdfjs, serve
 
     golden, work_dir = Path(args.golden), Path(args.work_dir)
     work_path = _work_path(work_dir, args.tender_id)
     if not work_path.exists():
         print(f"error: {work_path} not found; run `tenderlens-label new {args.tender_id}` first", file=sys.stderr)
         return 1
-    finder = DocFinder(
-        tender_id=args.tender_id,
-        work_dir=work_dir,
-        docs_dir=Path(args.docs) if args.docs else None,
-        download_root=Path(args.download_manifest).parent,
-    )
+    finder = _finder(args)
     app = App(
         tender_id=args.tender_id,
         work_path=work_path,
         finder=finder,
         pdfjs_dir=ensure_pdfjs(Path(args.cache)),
         export=lambda: export_label(golden, work_dir, args.tender_id),
+        suggestions_path=prefill.suggestions_path(work_path),
     )
     serve(app, args.port, open_browser=not args.no_browser)
     return 0
@@ -260,6 +319,16 @@ def main(argv: list[str] | None = None) -> int:
     mg.add_argument("tender_id")
     mg.set_defaults(func=cmd_migrate)
 
+    pf = sub.add_parser("prefill", help="a model suggests every field with quotes; you check them in serve")
+    pf.add_argument("tender_id")
+    pf.add_argument("--model", default=prefill.DEFAULT_MODEL)
+    pf.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    pf.add_argument("--yes", action="store_true", help="skip the cost question")
+    pf.add_argument("--force", action="store_true", help="replace existing suggestions")
+    pf.add_argument("--download-manifest", default=str(DOWNLOAD_MANIFEST), help="same as for new")
+    pf.add_argument("--docs", help="the folder you gave new with --docs, if you used it")
+    pf.set_defaults(func=cmd_prefill)
+
     sv = sub.add_parser("serve", help="label in your browser: documents beside the form, select text to cite it")
     sv.add_argument("tender_id")
     sv.add_argument("--port", type=int, default=8765)
@@ -282,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     try:
         rc: int = args.func(args)
-    except (KeyError, ValueError, FileNotFoundError) as err:
+    except (KeyError, ValueError, FileNotFoundError, RuntimeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     return rc

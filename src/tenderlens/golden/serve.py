@@ -2,8 +2,9 @@
 
 Shows the tender's documents next to a form for the 22 fields. Selecting text in a document fills in
 the quote, file and page. Every edit is saved to the same private work label the CLI uses, and checked
-as you go. Nothing is pre-filled and nothing leaves your machine: the server listens on 127.0.0.1 only
-and serves only the files listed in the label, after checking each one's sha256.
+as you go. If you ran `prefill`, each field shows the model's suggestion with its quotes checked; it goes
+into the label only when you accept or edit it. Nothing leaves your machine: the server listens on
+127.0.0.1 only and serves only the files listed in the label, after checking each one's sha256.
 
 ```
 browser (127.0.0.1)  <-->  serve.py  <-->  data/labels/<ID>.work.json   (private)
@@ -160,6 +161,33 @@ _HINTS = {
 }
 
 
+# Words to search for when checking the model didn't miss something. Shown as one-click searches.
+CLUES: dict[str, list[str]] = {
+    "tender_id": ["ATM ID", "reference"],
+    "title": ["request for tender"],
+    "agency": ["Commonwealth", "Department"],
+    "approach_type": ["open tender", "limited tender", "panel", "expression of interest"],
+    "closing_datetime": ["closing time", "closing date", "close"],
+    "question_cutoff_datetime": ["questions", "enquiries", "clarification"],
+    "lodgement": ["lodge", "submit", "submission"],
+    "estimated_value": ["estimated value", "budget", "$"],
+    "contract_term": ["term", "extension", "months", "years"],
+    "conditions_for_participation": ["condition for participation", "conditions for participation"],
+    "mandatory_requirements": ["mandatory", "minimum content", "essential", "must"],
+    "evaluation_criteria": ["evaluation criteria", "weighting", "criterion"],
+    "insurance_requirements": ["insurance", "public liability", "professional indemnity", "workers compensation"],
+    "briefings": ["briefing", "site visit", "inspection"],
+    "contact": ["contact officer", "contact"],
+    "sme_or_indigenous_provisions": ["SME", "small and medium", "Indigenous", "IPP", "Aboriginal"],
+    "addenda": ["addendum", "addenda"],
+    "category_code": ["UNSPSC"],
+    "bid_structure": ["joint", "consortium", "alternative"],
+    "work_location": ["location", "site", "delivered to"],
+    "standards_referenced": ["AS ", "AS/NZS", "ISO", "standard"],
+    "licences_and_training": ["licence", "clearance", "police check", "accreditation", "certification"],
+}
+
+
 def field_info() -> dict[str, dict[str, Any]]:
     """Editor kind per field: text, enum, list (one per line), requirements, or json (with a key skeleton)."""
     info: dict[str, dict[str, Any]] = {}
@@ -177,6 +205,7 @@ def field_info() -> dict[str, dict[str, Any]]:
             info[name] = {"kind": "json", "skeleton": skeleton, "hint": hint}
         if name in _HINTS:
             info[name]["hint"] = _HINTS[name]
+        info[name]["clues"] = CLUES[name]
     return info
 
 
@@ -237,7 +266,19 @@ class App:
     finder: DocFinder
     pdfjs_dir: Path
     export: Callable[[], tuple[bool, list[str]]]
+    suggestions_path: Path | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def suggestions(self) -> dict[str, Any] | None:
+        """The model's suggestions, if prefill was run for this tender and file list."""
+        if self.suggestions_path is None or not self.suggestions_path.exists():
+            return None
+        data: dict[str, Any] = json.loads(self.suggestions_path.read_text(encoding="utf-8"))
+        if data.get("tender_id") != self.tender_id:
+            return None
+        docs = sorted(d["sha256"] for d in self.load().get("docs", []))
+        data["stale"] = sorted(d["sha256"] for d in data.get("docs", [])) != docs
+        return data
 
     def status(self, raw: dict[str, Any]) -> dict[str, Any]:
         """Problems now, and what still blocks export."""
@@ -313,6 +354,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                         "notice": NOTICE,
                         "roles": [r.value for r in DocRole],
                         "statuses": [s.value for s in Status],
+                        "suggestions": app.suggestions(),
                     }
                 )
             elif path.startswith("/api/doc/"):
