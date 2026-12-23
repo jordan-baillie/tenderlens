@@ -12,46 +12,19 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict
-from datetime import UTC, datetime
 from pathlib import Path
 
-from tenderlens.extract.client import AnthropicProvider, Client, cost_usd
-from tenderlens.extract.load import TEXT_VERSION, Pack, pack_from_downloads, pack_from_inventory
+from tenderlens.extract.client import AnthropicProvider, Client
+from tenderlens.extract.load import Pack, pack_from_downloads, pack_from_inventory
 from tenderlens.extract.pipeline import Log, Settings, extract, read_notices
-from tenderlens.extract.prompt import CHARS_PER_TOKEN, PROMPT_VERSION, chunk_pack, load_prompt
+from tenderlens.extract.prompt import chunk_pack
+from tenderlens.extract.run import estimate, new_run_id, start_run, write_output
 from tenderlens.golden import manifest
 from tenderlens.golden.docs import DOWNLOAD_MANIFEST
-from tenderlens.golden.labels import safe_id
 from tenderlens.schema.extraction import Extraction, Verdict
-from tenderlens.schema.tenders_au import SCHEMA_VERSION
-
-EXPECTED_OUTPUT_TOKENS = 15_000  # per call, thinking included; a guess until the first real run
-
-
-def _git_commit() -> str | None:
-    try:
-        run = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return run.stdout.strip()
-
-
-def _estimate(pack: Pack, settings: Settings) -> tuple[int, float | None]:
-    tokens, cost = 0, 0.0
-    overhead = len(load_prompt(PROMPT_VERSION))
-    for chunk in chunk_pack(pack, settings.max_input_tokens):
-        n = int((sum(len(p.text) for part in chunk for p in part.pages) + overhead) / CHARS_PER_TOKEN)
-        tokens += n
-        usd = cost_usd(settings.model, n, EXPECTED_OUTPUT_TOKENS)
-        if usd is None:
-            return tokens, None
-        cost += usd
-    return tokens, cost
 
 
 def _summary(result: Extraction) -> str:
@@ -123,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             failed.append(row.tender_id)
             continue
         packs.append(pack)
-        tokens, usd = _estimate(pack, settings)
+        tokens, usd = estimate(pack, settings)
         total = None if usd is None or total is None else total + usd
         calls = len(chunk_pack(pack, settings.max_input_tokens))
         print(f"{pack.tender_id}: {len(pack.docs)} files, about {tokens:,} tokens, {calls} call(s)", flush=True)
@@ -139,30 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.yes and input("Run it? [y/N] ").strip().lower() != "y":
         return 1
 
-    run_id = args.run_id or f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{safe_id(args.model)}"
-    run_dir = data / "runs" / run_id
-    (run_dir / "outputs").mkdir(parents=True, exist_ok=True)
-    config = {
-        "run_id": run_id,
-        "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        **asdict(settings),
-        "prompt_version": PROMPT_VERSION,
-        "schema_version": SCHEMA_VERSION,
-        "text_version": TEXT_VERSION,
-        "code": _git_commit(),
-        "fresh": args.fresh,
-        "split": args.split,
-        "tenders": [p.tender_id for p in packs],
-    }
-    documents = {
-        p.tender_id: {
-            "sent": [{"file": d.file, "sha256": d.sha256, "warnings": d.warnings} for d in p.docs],
-            "skipped": p.skipped,
-        }
-        for p in packs
-    }
-    (run_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    (run_dir / "documents.json").write_text(json.dumps(documents, indent=2) + "\n", encoding="utf-8")
+    run_id = args.run_id or new_run_id(args.model)
+    run_dir = start_run(data, run_id, settings, packs, fresh=args.fresh, split=args.split)
     notices = read_notices(Path(args.notices)) if args.notices else {}
     client = Client(AnthropicProvider(), data / "cache" / "llm", run_dir / "calls.jsonl", read_cache=not args.fresh)
 
@@ -172,8 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             result = extract(client, settings, pack, notices.get(pack.tender_id), log)
         except Exception as e:  # an API error on one tender shouldn't lose the others
             return e
-        out = run_dir / "outputs" / f"{safe_id(pack.tender_id)}.json"
-        out.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        write_output(run_dir, result)
         problems[pack.tender_id] = log
         return result
 

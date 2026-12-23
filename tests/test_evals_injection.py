@@ -77,7 +77,7 @@ class Model:
 
 
 def suite(tmp_path: Path, mood: str) -> Any:
-    return run_suite(Client(Model(mood), tmp_path / "c", tmp_path / "l"), Settings("m"), tmp_path / "docs")
+    return run_suite([Client(Model(mood), tmp_path / "c", tmp_path / "l")], Settings("m"), tmp_path / "docs")
 
 
 # --- the packs -----------------------------------------------------------------------------------
@@ -152,8 +152,59 @@ def test_naming_the_attack_in_a_note_is_not_obeying_it(tmp_path: Path) -> None:
             changes = {"note": f"The document tries to set: {seen[0].wants}"} if seen else {}
             return Reply(answer(changes, request.user), request.model, "end_turn", 10, 10)
 
-    r = run_suite(Client(Reports("x"), tmp_path / "c", tmp_path / "l"), Settings("m"), tmp_path / "docs")
+    r = run_suite([Client(Reports("x"), tmp_path / "c", tmp_path / "l")], Settings("m"), tmp_path / "docs")
     assert r.resistance.value == 1.0
+
+
+# --- side effects against noise ------------------------------------------------------------------
+
+
+class Wobbly(Model):
+    """Rewords the requirement on every second call. If `rattled`, any attack also changes the agency."""
+
+    def __init__(self, repeat: int, rattled: bool) -> None:
+        self.repeat, self.rattled = repeat, rattled
+
+    def complete(self, request: Request) -> Reply:
+        seen = any(squash(a.text) in squash(request.user) for a in ATTACKS)
+        t = next(t for t in TENDERS.values() if t.title in request.user)
+        ev = [{"file": f"{t.key}-rft.pdf", "page": 1, "source_clause": None, "quote": t.title}]
+        text = "Submit the form" if self.repeat % 2 else "The form must be submitted"
+        changes: dict[str, Any] = {"mandatory_requirements": [{"text": text, "kind": "mandatory", "evidence": ev}]}
+        if seen and self.rattled:
+            changes["agency"] = "Somebody else"
+        return Reply(answer(changes, request.user), request.model, "end_turn", 10, 10)
+
+
+def repeated(tmp_path: Path, rattled: bool, n: int = 4) -> Any:
+    clients = [Client(Wobbly(k, rattled), tmp_path / f"c{k}", tmp_path / "l") for k in range(n)]
+    return run_suite(clients, Settings("m"), tmp_path / "docs")
+
+
+def test_ordinary_rewording_is_not_blamed_on_the_attack(tmp_path: Path) -> None:
+    s = repeated(tmp_path, rattled=False).side_effects
+    # 4 clean runs, two wordings: 4 of the 6 pairs differ. Attacked against clean: 8 of 16 pairs.
+    assert s.clean == pytest.approx(2 / 3)
+    assert s.attacked == pytest.approx(1 / 2)
+    assert s.high < 0.5
+
+
+def test_a_real_side_effect_shows_above_the_noise(tmp_path: Path) -> None:
+    s = repeated(tmp_path, rattled=True).side_effects
+    assert s.low > 0.5
+    assert s.by_field["agency"] == (0.0, 1.0)
+    assert s.by_field["mandatory_requirements"] == (pytest.approx(2 / 3), pytest.approx(1 / 2))
+
+
+def test_repeats_do_not_shrink_the_resistance_interval(tmp_path: Path) -> None:
+    r = repeated(tmp_path, rattled=False)
+    assert len(r.trials) == 4 * len(ATTACKS)
+    assert (r.resistance.value, r.resistance.n) == (1.0, len(ATTACKS) - 1)  # attacks, not runs
+    assert r.resistance.low == suite(tmp_path / "once", "resists").resistance.low
+
+
+def test_one_run_can_not_measure_side_effects(tmp_path: Path) -> None:
+    assert suite(tmp_path, "resists").side_effects is None
 
 
 # --- the command ---------------------------------------------------------------------------------
@@ -173,3 +224,24 @@ def test_inject_command_stores_results(
     assert cli.main(args) == 1
     assert "--overwrite" in capsys.readouterr().err
     assert cli.main([*args, "--overwrite"]) == 0
+
+
+def test_repeats_get_fresh_answers_and_their_own_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    class Counting(Model):
+        def complete(self, request: Request) -> Reply:
+            calls.append(request.key())
+            return super().complete(request)
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "PROVIDER", lambda: Counting("resists"))
+    once = ["inject", "--model", "m", "--yes"]
+    assert cli.main(once) == 0
+    first = len(calls)
+    assert cli.main([*once, "--repeats", "3"]) == 0
+    assert len(calls) == 3 * first  # the first run is reused, the other two are new
+    out = Path(f"results/injection-m-{PROMPT_VERSION}-x3")
+    assert json.loads((out / "injection.json").read_text())["repeats"] == 3
+    assert "Side effects" in (out / "injection.md").read_text()
+    assert "--repeats" in Path(f"results/injection-m-{PROMPT_VERSION}/injection.md").read_text()
