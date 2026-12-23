@@ -27,8 +27,10 @@ from tenderlens.golden.labels import (
     blank_work_label,
     check_work,
     format_errors,
+    migrate_v022,
     safe_id,
     to_public,
+    version_problem,
 )
 from tenderlens.schema.tenders_au import SCHEMA_VERSION
 
@@ -52,7 +54,11 @@ def _dump(path: Path, data: object) -> None:
 
 def _load_work(path: Path) -> WorkLabel | list[str]:
     try:
-        return WorkLabel.model_validate_json(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        problem = version_problem(json.loads(text))
+        if problem:
+            return [problem]
+        return WorkLabel.model_validate_json(text)
     except ValidationError as e:
         return format_errors(e)
 
@@ -126,6 +132,22 @@ def cmd_export(args: argparse.Namespace) -> int:
     ok, messages = export_label(Path(args.golden), Path(args.work_dir), args.tender_id)
     print("\n".join(messages), file=sys.stdout if ok else sys.stderr)
     return 0 if ok else 1
+
+
+def cmd_migrate(args: argparse.Namespace) -> int:
+    work_path = _work_path(Path(args.work_dir), args.tender_id)
+    backup = work_path.with_name(f"{safe_id(args.tender_id)}.v0.2.2.bak.json")
+    if backup.exists():
+        print(f"error: {backup} already exists; not overwriting your backup", file=sys.stderr)
+        return 1
+    raw = json.loads(work_path.read_text(encoding="utf-8"))
+    changes = migrate_v022(raw)
+    backup.write_bytes(work_path.read_bytes())
+    _dump(work_path, raw)
+    print(f"backed up to {backup}; upgraded {work_path} to v{SCHEMA_VERSION}")
+    for c in changes:
+        print(f"  {c}")
+    return 0
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
@@ -233,6 +255,10 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("export", help="write the public label and update the manifest")
     e.add_argument("tender_id")
     e.set_defaults(func=cmd_export)
+
+    mg = sub.add_parser("migrate", help="upgrade a v0.2.2 work label to the current schema (keeps a backup)")
+    mg.add_argument("tender_id")
+    mg.set_defaults(func=cmd_migrate)
 
     sv = sub.add_parser("serve", help="label in your browser: documents beside the form, select text to cite it")
     sv.add_argument("tender_id")

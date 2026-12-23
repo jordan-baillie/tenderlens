@@ -1,4 +1,4 @@
-"""Value types for the `tenders-au` pack, schema v0.2.2 (02-schema.md).
+"""Value types for the `tenders-au` pack, schema v0.3.0 (02-schema.md).
 
 These are the typed `value`s that sit inside a field envelope. They hold no evidence and no quotes,
 so the same types serve hand labels (golden set) and, later, pipeline output.
@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-SCHEMA_VERSION = "0.2.2"
+SCHEMA_VERSION = "0.3.0"
 PACK = "tenders-au"
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -95,7 +95,6 @@ class RequirementKind(StrEnum):
     mandatory = "mandatory"
     min_content_format = "min_content_format"
     essential = "essential"
-    post_award = "post_award"
 
 
 class BriefingKind(StrEnum):
@@ -134,15 +133,26 @@ class ClosingDateTime(Strict):  # 5
 
 
 class QuestionCutoff(Strict):  # 6
-    local_date: date
+    local_date: date | None = Field(default=None, description="null if the deadline is relative; see deadline_text")
     local_time: time | None = Field(default=None, description="null if only a date is given")
-    tz_name: IanaTz
+    tz_name: IanaTz | None = None
     utc: datetime | None = None
     tz_as_written: str | None = None
     indicative: bool = False
+    deadline_text: str | None = Field(
+        default=None, description="relative deadline as worded, e.g. '5 business days before closing'"
+    )
 
     @model_validator(mode="after")
     def _utc(self) -> Self:
+        if self.local_date is None and not self.deadline_text:
+            raise ValueError("give local_date, or deadline_text for a relative deadline")
+        if self.local_date is None:
+            if self.local_time is not None or self.utc is not None:
+                raise ValueError("local_time and utc need local_date")
+            return self
+        if self.tz_name is None:
+            raise ValueError("local_date needs tz_name, e.g. 'Australia/Canberra'")
         if self.local_time is None:
             if self.utc is not None:
                 raise ValueError("utc must be null when local_time is null (date only)")
@@ -201,7 +211,7 @@ class ContractTerm(Strict):  # 9
 
 class EvaluationCriterion(Strict):  # 12 (item)
     criterion: str = Field(min_length=1)
-    rank: int | None = Field(default=None, ge=1)
+    rank: int | None = Field(default=None, ge=1, description="only if the document says the order matters")
     sub_criteria: list[str] = Field(default_factory=list)
     weighting_pct: Annotated[Decimal, Field(ge=0, le=100)] | None = None
     stage: str | None = None
@@ -210,7 +220,7 @@ class EvaluationCriterion(Strict):  # 12 (item)
 
 class Insurance(Strict):  # 13 (item)
     type: str = Field(min_length=1)
-    amount: Money | None = None
+    amount: Money | None = Field(default=None, description="per claim or occurrence; a yearly total goes in the note")
     currency: Currency = "AUD"
 
 
@@ -230,19 +240,31 @@ class Contact(Strict):  # 15 (phone numbers are never stored)
     email: Email
 
 
-class BidStructure(Strict):  # 19
-    consortium_allowed: YesNoConditional | None = None
-    joint_contracting_allowed: YesNoConditional | None = None
+class BidStructure(Strict):  # 19 (null = the documents are silent)
+    joint_bids_allowed: YesNoConditional | None = Field(
+        default=None, description="consortium or joint bids; conditional (and a note) if they are treated differently"
+    )
     alternative_tenders_allowed: YesNoConditional | None = None
+
+
+State = Annotated[str, Field(pattern=r"^(ACT|NSW|NT|QLD|SA|TAS|VIC|WA|national|overseas)$")]
 
 
 class WorkLocation(Strict):  # 20
     address: str | None = None
     region: str | None = None
-    state: Annotated[str, Field(pattern=r"^(ACT|NSW|NT|QLD|SA|TAS|VIC|WA|national|overseas)$")]
+    states: list[State] = Field(min_length=1, description="every state named; 'national' only if the document says so")
+
+    @model_validator(mode="after")
+    def _states(self) -> Self:
+        if len(set(self.states)) != len(self.states):
+            raise ValueError("states lists a state twice")
+        if "national" in self.states and len(self.states) > 1:
+            raise ValueError("'national' stands alone; don't list states with it")
+        return self
 
 
-class LicencesAndTraining(Strict):  # 22
+class LicencesAndTraining(Strict):  # 22 (security clearances and police checks count)
     items: list[str] = Field(min_length=1)
     non_exhaustive: bool = False
 

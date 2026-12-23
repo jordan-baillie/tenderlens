@@ -1,6 +1,6 @@
 # Golden set
 
-30 AusTender tenders (20 dev, 10 test), hand-labelled against schema `tenders-au` v0.2.2. Rules are in
+30 AusTender tenders (20 dev, 10 test), hand-labelled against schema `tenders-au` v0.3.0. Rules are in
 the labelling guide (`03-labelling-guide.md` in the project knowledge). **Never tune prompts on test.**
 
 ## Two files per tender
@@ -51,6 +51,11 @@ uv run tenderlens-label serve CSIRORFT2026028   # opens http://127.0.0.1:8765/
 
 - Select text in a PDF and press **+ Add selection**: file, page and the exact quote are filled in.
   For requirement lists, **New item from selection** makes an item with the text and its evidence.
+- **Search all files** (box top left, Enter) searches every page of every file, not just what's on
+  screen, ignoring spaces and case. Click a hit to jump there; the match is highlighted.
+- **The notice page:** some answers (category_code) are only on the AusTender notice. Cite it with
+  "add by hand" and pick "AusTender notice page". Public labels show it as `doc_role: notice` with no
+  hash; the notice URL is in `golden/manifest.csv`.
 - Word files show as plain text with no pages: record the clause number. Spreadsheets aren't shown:
   open them yourself and use "add by hand".
 - Every change saves to the same private work file within a second, and problems show live.
@@ -103,6 +108,15 @@ value null; `ambiguous` needs a note giving both values (and the governing value
 - Notes are published: paraphrase, don't paste document text. `check` flags a quote or private
   wording of 30+ characters inside a note.
 - `page` is the 1-based PDF page index, not the printed footer.
+- To cite the notice page in JSON, use `"file": "notice"`.
+- Plain-English help for each field, with examples: the field guide linked in the labeller's header.
+
+## Schema upgrades
+
+Labels record the schema version. A work label made under v0.2.2 won't load under v0.3.0; upgrade it with
+`uv run tenderlens-label migrate <ID>`. It keeps the old file as `data/labels/<ID>.v0.2.2.bak.json`,
+drops `post_award` requirements, turns `state` into `states`, and merges the two joint-bid flags
+(conditional, with a note, if they differed).
 
 ## Not done yet
 

@@ -103,7 +103,7 @@ def test_page_label_and_static(server: tuple[int, Path, Path]) -> None:
     assert req(port, "GET", "/static/../../etc/passwd")[0] == 404
     code, _, body = req(port, "GET", "/api/label")
     data = json.loads(body)
-    assert data["label"]["tender_id"] == TID and list(data["fields"]) == FIELD_NAMES
+    assert data["label"]["tender_id"] == TID and list(data["fields"]) == FIELD_NAMES and data["notice"] == "notice"
     assert data["status"]["valid"] and len(data["status"]["blockers"]) == 23  # 22 fields + minutes
 
 

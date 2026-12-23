@@ -51,6 +51,9 @@ from tenderlens.schema.tenders_au import (
 from tenderlens.schema.tenders_au import ApproachType as _ApproachType
 
 SHA256 = r"^[0-9a-f]{64}$"
+# Evidence can cite the AusTender notice page itself (e.g. category_code is only there). The notice
+# isn't a downloaded file, so it has no hash: its URL is in golden/manifest.csv.
+NOTICE = "notice"
 # A quote this long or longer must not appear in a note; notes are published.
 NOTE_QUOTE_LIMIT = 30
 
@@ -82,17 +85,25 @@ class _SpanBase(Strict):
 class WorkSpan(_SpanBase):
     """Private evidence: which file, where, and the exact words."""
 
-    file: str = Field(min_length=1, description="path relative to the tender folder, as listed in docs")
+    file: str = Field(
+        min_length=1, description="file as listed in docs, or 'notice' for the AusTender notice page itself"
+    )
     quote: str = Field(min_length=1, description="verbatim text from the document; stays private")
 
 
 class PublicSpan(_SpanBase):
     """Public evidence: no quote. Offsets are null until text extraction lands (Phase 2)."""
 
-    doc_sha256: str = Field(pattern=SHA256)
+    doc_sha256: str | None = Field(default=None, pattern=SHA256, description="null only for the notice page")
     doc_role: DocRole
     char_start: int | None = Field(default=None, ge=0)
     char_end: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _notice(self) -> Self:
+        if (self.doc_sha256 is None) != (self.doc_role is DocRole.notice):
+            raise ValueError("doc_sha256 is null exactly when the evidence is the notice page")
+        return self
 
 
 class Requirement[S: (WorkSpan, PublicSpan)](Strict):
@@ -148,7 +159,7 @@ class FieldLabel[V, S: (WorkSpan, PublicSpan)](Strict):
 
 
 class WorkFields(Strict):
-    """The 22 fields of `tenders-au` v0.2.2, in schema order, as you label them. Every one must be present."""
+    """The 22 fields of `tenders-au` v0.3.0, in schema order, as you label them. Every one must be present."""
 
     tender_id: FieldLabel[TenderId, WorkSpan]
     title: FieldLabel[str, WorkSpan]
@@ -253,7 +264,10 @@ class _LabelBase(Strict):
     @model_validator(mode="after")
     def _version(self) -> Self:
         if self.schema_version != SCHEMA_VERSION or self.pack != PACK:
-            raise ValueError(f"label is {self.pack} v{self.schema_version}; this code reads {PACK} v{SCHEMA_VERSION}")
+            hint = "; run `tenderlens-label migrate <ID>`" if self.schema_version == "0.2.2" else ""
+            raise ValueError(
+                f"label is {self.pack} v{self.schema_version}; this code reads {PACK} v{SCHEMA_VERSION}{hint}"
+            )
         return self
 
 
@@ -274,6 +288,15 @@ class PublicLabel(_LabelBase):
 
 
 # --- checks --------------------------------------------------------------------------------------
+
+
+def version_problem(raw: Any) -> str | None:
+    """Say so plainly when a work label is from another schema version, before field errors drown it out."""
+    version = raw.get("schema_version") if isinstance(raw, dict) else None
+    if version == SCHEMA_VERSION:
+        return None
+    hint = "; run `tenderlens-label migrate <ID>` (keeps a backup)" if version == "0.2.2" else ""
+    return f"schema_version: label is v{version}; this code reads v{SCHEMA_VERSION}{hint}"
 
 
 def format_errors(e: ValidationError) -> list[str]:
@@ -307,7 +330,10 @@ def check_work(label: WorkLabel, *, for_export: bool = False) -> list[str]:
     dumped = label.model_dump(mode="json", by_alias=True)
     quotes: list[str] = []
     for path, d in _walk(dumped["fields"], "fields"):
-        if "file" in d:
+        if d.get("file") == NOTICE:
+            if "quote" not in d:
+                problems.append(f"{path}.file: an addendum must be a file in docs, not the notice")
+        elif "file" in d:
             if d["file"] not in roles:
                 problems.append(f"{path}.file: {d['file']!r} is not in docs")
             elif "quote" in d and roles[d["file"]] is None:
@@ -376,7 +402,10 @@ def to_public(label: WorkLabel) -> PublicLabel:
     docs = {d.file: d for d in label.docs}
     fields = label.fields.model_dump(mode="json")
     for _, d in _walk(fields):
-        if "file" in d:
+        if d.get("file") == NOTICE:
+            del d["file"], d["quote"]
+            d.update(doc_sha256=None, doc_role=DocRole.notice.value, char_start=None, char_end=None)
+        elif "file" in d:
             doc = docs[d.pop("file")]
             d["doc_sha256"] = doc.sha256
             if d.pop("quote", None) is not None:
@@ -421,3 +450,53 @@ def blank_work_label(
 def safe_id(tender_id: str) -> str:
     """Same folder/file id the downloader inventory uses: '/' and spaces become '_'."""
     return re.sub(r"[/\s]", "_", tender_id.strip())
+
+
+def migrate_v022(raw: dict[str, Any]) -> list[str]:
+    """Upgrade a v0.2.2 work label to v0.3.0 in place. Returns what changed, for you to review.
+
+    post_award requirements are dropped (v0.3.0 doesn't record them); the caller keeps a backup.
+    """
+    if raw.get("schema_version") != "0.2.2":
+        raise ValueError(f"expected a v0.2.2 work label, got v{raw.get('schema_version')}")
+    changes: list[str] = []
+    fields = raw["fields"]
+
+    def values(name: str) -> list[tuple[dict[str, Any], str]]:
+        f = fields[name]
+        return [(f, "value")] + [(sup, "value") for sup in f.get("superseded", [])]
+
+    for name in ("conditions_for_participation", "mandatory_requirements"):
+        for holder, key in values(name):
+            items = holder.get(key) or []
+            kept = [i for i in items if i.get("kind") != "post_award"]
+            if len(kept) != len(items):
+                changes.append(f"{name}: dropped {len(items) - len(kept)} post_award item(s)")
+                holder[key] = kept or None
+        f = fields[name]
+        if f.get("status") == "found" and not f.get("value"):
+            f.update(status=None, value=None, evidence=[])
+            changes.append(f"{name}: nothing left, so it is unlabelled again")
+    for holder, key in values("bid_structure"):
+        v = holder.get(key)
+        if not v:
+            continue
+        cons, joint = v.pop("consortium_allowed", None), v.pop("joint_contracting_allowed", None)
+        if cons == joint or joint is None or cons is None:
+            v["joint_bids_allowed"] = cons if cons is not None else joint
+        else:
+            v["joint_bids_allowed"] = "conditional"
+            fields["bid_structure"]["note"] = (
+                (fields["bid_structure"].get("note") or "") + f" (was consortium {cons}, joint contracting {joint})"
+            ).strip()
+            changes.append(
+                "bid_structure: consortium and joint contracting differed, set to conditional; check the note"
+            )
+    for holder, key in values("work_location"):
+        v = holder.get(key)
+        if v and "state" in v:
+            state = v.pop("state")
+            v["states"] = [state] if state else []
+            changes.append(f"work_location: state {state!r} -> states [{state!r}]")
+    raw["schema_version"] = SCHEMA_VERSION
+    return changes

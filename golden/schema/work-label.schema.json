@@ -25,7 +25,7 @@
     "BidStructure": {
       "additionalProperties": false,
       "properties": {
-        "consortium_allowed": {
+        "joint_bids_allowed": {
           "anyOf": [
             {
               "$ref": "#/$defs/YesNoConditional"
@@ -34,18 +34,8 @@
               "type": "null"
             }
           ],
-          "default": null
-        },
-        "joint_contracting_allowed": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/YesNoConditional"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "default": null,
+          "description": "consortium or joint bids; conditional (and a note) if they are treated differently"
         },
         "alternative_tenders_allowed": {
           "anyOf": [
@@ -365,6 +355,7 @@
             }
           ],
           "default": null,
+          "description": "only if the document says the order matters",
           "title": "Rank"
         },
         "sub_criteria": {
@@ -1515,6 +1506,7 @@
             }
           ],
           "default": null,
+          "description": "per claim or occurrence; a yearly total goes in the note",
           "title": "Amount"
         },
         "currency": {
@@ -1646,9 +1638,18 @@
       "additionalProperties": false,
       "properties": {
         "local_date": {
-          "format": "date",
-          "title": "Local Date",
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null if the deadline is relative; see deadline_text",
+          "title": "Local Date"
         },
         "local_time": {
           "anyOf": [
@@ -1665,8 +1666,16 @@
           "title": "Local Time"
         },
         "tz_name": {
-          "title": "Tz Name",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tz Name"
         },
         "utc": {
           "anyOf": [
@@ -1697,12 +1706,21 @@
           "default": false,
           "title": "Indicative",
           "type": "boolean"
+        },
+        "deadline_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "relative deadline as worded, e.g. '5 business days before closing'",
+          "title": "Deadline Text"
         }
       },
-      "required": [
-        "local_date",
-        "tz_name"
-      ],
       "title": "QuestionCutoff",
       "type": "object"
     },
@@ -1711,8 +1729,7 @@
         "cfp",
         "mandatory",
         "min_content_format",
-        "essential",
-        "post_award"
+        "essential"
       ],
       "title": "RequirementKind",
       "type": "string"
@@ -2494,7 +2511,7 @@
     },
     "WorkFields": {
       "additionalProperties": false,
-      "description": "The 22 fields of `tenders-au` v0.2.2, in schema order, as you label them. Every one must be present.",
+      "description": "The 22 fields of `tenders-au` v0.3.0, in schema order, as you label them. Every one must be present.",
       "properties": {
         "tender_id": {
           "$ref": "#/$defs/FieldLabel_TenderId_WorkSpan_"
@@ -2617,14 +2634,19 @@
           "default": null,
           "title": "Region"
         },
-        "state": {
-          "pattern": "^(ACT|NSW|NT|QLD|SA|TAS|VIC|WA|national|overseas)$",
-          "title": "State",
-          "type": "string"
+        "states": {
+          "description": "every state named; 'national' only if the document says so",
+          "items": {
+            "pattern": "^(ACT|NSW|NT|QLD|SA|TAS|VIC|WA|national|overseas)$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "States",
+          "type": "array"
         }
       },
       "required": [
-        "state"
+        "states"
       ],
       "title": "WorkLocation",
       "type": "object"
@@ -2674,7 +2696,7 @@
           "title": "Source Clause"
         },
         "file": {
-          "description": "path relative to the tender folder, as listed in docs",
+          "description": "file as listed in docs, or 'notice' for the AusTender notice page itself",
           "minLength": 1,
           "title": "File",
           "type": "string"
@@ -2706,7 +2728,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "0.2.2",
+      "default": "0.3.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -2754,6 +2776,6 @@
     "docs",
     "fields"
   ],
-  "title": "TenderLens work label (tenders-au v0.2.2)",
+  "title": "TenderLens work label (tenders-au v0.3.0)",
   "type": "object"
 }

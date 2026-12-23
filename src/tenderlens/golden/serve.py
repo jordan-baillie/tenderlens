@@ -33,7 +33,17 @@ import httpx
 import mammoth
 from pydantic import ValidationError
 
-from tenderlens.golden.labels import FIELD_NAMES, DocRole, Status, WorkLabel, check_work, format_errors, safe_id
+from tenderlens.golden.labels import (
+    FIELD_NAMES,
+    NOTICE,
+    DocRole,
+    Status,
+    WorkLabel,
+    check_work,
+    format_errors,
+    safe_id,
+    version_problem,
+)
 from tenderlens.ingest.manifest import sha256_file
 from tenderlens.schema.tenders_au import ApproachType, RequirementKind
 
@@ -73,8 +83,16 @@ _JSON_HINTS: dict[str, tuple[Any, str]] = {
         "local: 2027-01-14T10:00:00 (no offset). tz_name: IANA, e.g. Australia/Canberra. utc is worked out.",
     ),
     "question_cutoff_datetime": (
-        {"local_date": None, "local_time": None, "tz_name": None, "tz_as_written": None, "indicative": False},
-        "local_date 2027-01-07, local_time 14:00:00 or null.",
+        {
+            "local_date": None,
+            "local_time": None,
+            "tz_name": None,
+            "tz_as_written": None,
+            "indicative": False,
+            "deadline_text": None,
+        },
+        "local_date 2027-01-07, local_time 14:00:00 or null. Relative deadline ('5 business days before "
+        "closing'): copy it into deadline_text and leave the date null.",
     ),
     "lodgement": (
         {"method": None, "portal": None, "url": None},
@@ -88,9 +106,14 @@ _JSON_HINTS: dict[str, tuple[Any, str]] = {
     ),
     "evaluation_criteria": (
         [{"criterion": None, "rank": None, "sub_criteria": [], "weighting_pct": None, "stage": None, "weighted": None}],
-        "One object per criterion. Weighting only if a number is stated.",
+        "One object per criterion. Weighting only if a number is stated. Rank only if the document says the "
+        "order matters.",
     ),
-    "insurance_requirements": ([{"type": None, "amount": None, "currency": "AUD"}], "One object per insurance."),
+    "insurance_requirements": (
+        [{"type": None, "amount": None, "currency": "AUD"}],
+        "One object per insurance. amount is per claim or occurrence; a yearly total goes in the note (if only "
+        "a yearly total is given, record it and say so in the note).",
+    ),
     "briefings": (
         [
             {
@@ -109,14 +132,31 @@ _JSON_HINTS: dict[str, tuple[Any, str]] = {
     "contact": ({"name_or_role": None, "email": None}, "Never record phone numbers."),
     "addenda": ([{"id": None, "date": None, "file": None}], "file: the addendum's file name, as in the file list."),
     "bid_structure": (
-        {"consortium_allowed": None, "joint_contracting_allowed": None, "alternative_tenders_allowed": None},
-        "Each: yes/no/conditional or null.",
+        {"joint_bids_allowed": None, "alternative_tenders_allowed": None},
+        "Each: yes/no/conditional, or null if the documents are silent. joint_bids_allowed covers consortia and "
+        "joint contracting; if they're treated differently, use conditional and explain in the note.",
     ),
     "work_location": (
-        {"address": None, "region": None, "state": None},
-        "state: ACT/NSW/NT/QLD/SA/TAS/VIC/WA/national/overseas.",
+        {"address": None, "region": None, "states": []},
+        'states: every state named, e.g. ["QLD", "NSW"]. ["national"] only if the document says so or names '
+        "all eight states and territories.",
     ),
-    "licences_and_training": ({"items": [], "non_exhaustive": False}, "non_exhaustive: true if 'including' etc."),
+    "licences_and_training": (
+        {"items": [], "non_exhaustive": False},
+        "Security clearances and police checks count. non_exhaustive: true if 'including' etc.",
+    ),
+}
+
+_HINTS = {
+    "approach_type": "If the cover only says 'Approach to Market', use the type on the notice.",
+    "category_code": "UNSPSC, 8 digits. It's only on the AusTender notice: cite it with 'add by hand' > notice.",
+    "conditions_for_participation": "A condition that only points to requirements listed elsewhere is not an item. "
+    "Record each requirement once, under the heading it sits in.",
+    "mandatory_requirements": "Use the document's own label. An unlabelled 'must' is mandatory only if failing it "
+    "excludes the bid. Skip things only the winner must do. 'Should' is not mandatory.",
+    "sme_or_indigenous_provisions": "One per line. Only text that gives a benefit to, or sets an obligation about, "
+    "SMEs or Indigenous businesses in this procurement. Definitions and form questions don't count.",
+    "standards_referenced": "One per line, e.g. AS 1657:2018.",
 }
 
 
@@ -124,19 +164,19 @@ def field_info() -> dict[str, dict[str, Any]]:
     """Editor kind per field: text, enum, list (one per line), requirements, or json (with a key skeleton)."""
     info: dict[str, dict[str, Any]] = {}
     for name in FIELD_NAMES:
-        if name in ("title", "agency"):
+        if name in ("title", "agency", "category_code"):
             info[name] = {"kind": "text"}
-        elif name == "category_code":
-            info[name] = {"kind": "text", "hint": "UNSPSC, 8 digits"}
         elif name == "approach_type":
             info[name] = {"kind": "enum", "options": [e.value for e in ApproachType]}
         elif name in ("sme_or_indigenous_provisions", "standards_referenced"):
-            info[name] = {"kind": "list", "hint": "One per line."}
+            info[name] = {"kind": "list"}
         elif name in ("conditions_for_participation", "mandatory_requirements"):
             info[name] = {"kind": "requirements", "options": [k.value for k in RequirementKind]}
         else:
             skeleton, hint = _JSON_HINTS[name]
             info[name] = {"kind": "json", "skeleton": skeleton, "hint": hint}
+        if name in _HINTS:
+            info[name]["hint"] = _HINTS[name]
     return info
 
 
@@ -201,6 +241,9 @@ class App:
 
     def status(self, raw: dict[str, Any]) -> dict[str, Any]:
         """Problems now, and what still blocks export."""
+        problem = version_problem(raw)
+        if problem:
+            return {"valid": False, "problems": [problem], "blockers": []}
         try:
             label = WorkLabel.model_validate(raw)
         except ValidationError as e:
@@ -267,6 +310,7 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                         "label": raw,
                         "status": app.status(raw),
                         "fields": field_info(),
+                        "notice": NOTICE,
                         "roles": [r.value for r in DocRole],
                         "statuses": [s.value for s in Status],
                     }

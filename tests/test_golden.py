@@ -19,7 +19,7 @@ from tenderlens.golden.cli import main, validate_golden, work_label_json_schema
 from tenderlens.golden.labels import FIELD_NAMES, PublicLabel, WorkLabel, check_work, text_hash
 from tenderlens.ingest.manifest import FIELDNAMES as DL_FIELDS
 from tenderlens.ingest.manifest import sha256_file
-from tenderlens.schema.tenders_au import ClosingDateTime, QuestionCutoff
+from tenderlens.schema.tenders_au import ClosingDateTime, QuestionCutoff, RequirementKind, WorkLocation
 
 REPO = Path(__file__).resolve().parents[1]
 TID = "SYN/2026/001"  # synthetic; '/' checks the safe file name
@@ -73,7 +73,8 @@ def filled(data: dict[str, Any]) -> dict[str, Any]:
         "contact": {"name_or_role": "Procurement team", "email": "tenders@example.invalid"},
         "addenda": [{"id": "1", "date": "2026-12-20", "file": "sub/addendum 1.pdf"}],
         "category_code": "72101500",
-        "work_location": {"region": "Canberra", "state": "ACT"},
+        "work_location": {"region": "Canberra", "states": ["ACT"]},
+        "bid_structure": {"joint_bids_allowed": "yes"},
     }
     for name in FIELD_NAMES:
         if name in found:
@@ -187,7 +188,7 @@ def test_export_drops_quotes_and_updates_manifest(env: dict[str, Path]) -> None:
     assert public.fields.addenda.value is not None
     assert public.fields.addenda.value[0].doc_sha256 == sha256_file(env["docs"] / "sub" / "addendum 1.pdf")
     row = manifest.find(manifest.read(env["golden"] / "manifest.csv"), TID)
-    assert (row.minutes_taken, row.labeller, row.schema_version) == ("95", "jordan", "0.2.2")
+    assert (row.minutes_taken, row.labeller, row.schema_version) == ("95", "jordan", "0.3.0")
     assert head_sha in row.docs_sha256
     assert validate_golden(env["golden"]) == []
 
@@ -208,6 +209,49 @@ def test_export_hashes_private_wording(env: dict[str, Path]) -> None:
     assert public.fields.sme_or_indigenous_provisions.value == [
         text_hash("Synthetic SME participation plan is assessed")
     ]
+
+
+def test_category_code_can_cite_the_notice(env: dict[str, Path]) -> None:
+    data = filled(new_label(env))
+    data["fields"]["category_code"]["evidence"] = [{"file": "notice", "quote": "UNSPSC 72101500"}]
+    save(env, data)
+    assert run(env, "export", TID) == 0
+    public = PublicLabel.model_validate_json((env["golden"] / "labels" / f"{SAFE}.json").read_text())
+    ev = public.fields.category_code.evidence[0]
+    assert (ev.doc_sha256, ev.doc_role, ev.page) == (None, "notice", None)
+
+
+def test_addendum_cannot_be_the_notice(env: dict[str, Path]) -> None:
+    data = filled(new_label(env))
+    data["fields"]["addenda"]["value"][0]["file"] = "notice"
+    assert "fields.addenda.value.0.file: an addendum must be a file in docs, not the notice" in check_work(
+        WorkLabel.model_validate(data)
+    )
+
+
+def test_migrate_v022_keeps_a_backup(env: dict[str, Path], capsys: pytest.CaptureFixture[str]) -> None:
+    data = filled(new_label(env))
+    data["schema_version"] = "0.2.2"
+    f = data["fields"]
+    f["work_location"]["value"] = {"region": "Canberra", "state": "ACT"}
+    f["bid_structure"]["value"] = {"consortium_allowed": "yes", "joint_contracting_allowed": "no"}
+    f["conditions_for_participation"]["value"].append(
+        {"text": "Winner reports", "kind": "post_award", "evidence": [span()]}
+    )
+    save(env, data)
+    assert run(env, "check", TID) == 1
+    assert "run `tenderlens-label migrate <ID>`" in capsys.readouterr().out
+    assert run(env, "migrate", TID) == 0
+    out = capsys.readouterr().out
+    assert "dropped 1 post_award item(s)" in out and "set to conditional" in out
+    backup = env["work"] / f"{SAFE}.v0.2.2.bak.json"
+    assert json.loads(backup.read_text())["schema_version"] == "0.2.2"
+    assert run(env, "check", TID) == 0
+    new = json.loads(work_path(env).read_text())["fields"]
+    assert new["work_location"]["value"]["states"] == ["ACT"]
+    assert new["bid_structure"]["value"]["joint_bids_allowed"] == "conditional"
+    assert "consortium yes, joint contracting no" in new["bid_structure"]["note"]
+    assert run(env, "migrate", TID) == 1  # backup exists: refuse
 
 
 def test_public_label_rejects_wording(env: dict[str, Path]) -> None:
@@ -253,6 +297,27 @@ def test_closing_time_crossing_utc_date() -> None:
 def test_question_cutoff_date_only_has_no_utc() -> None:
     v = QuestionCutoff.model_validate({"local_date": "2027-01-07", "tz_name": "Australia/Perth"})
     assert v.utc is None
+
+
+def test_question_cutoff_relative_deadline() -> None:
+    v = QuestionCutoff.model_validate({"deadline_text": "5 business days before closing"})
+    assert v.local_date is None and v.utc is None
+    with pytest.raises(ValidationError, match="local_date, or deadline_text"):
+        QuestionCutoff.model_validate({"indicative": True})
+    with pytest.raises(ValidationError, match="needs tz_name"):
+        QuestionCutoff.model_validate({"local_date": "2027-01-07"})
+
+
+def test_work_location_states() -> None:
+    assert WorkLocation.model_validate({"states": ["QLD", "NSW"]}).states == ["QLD", "NSW"]
+    with pytest.raises(ValidationError, match="stands alone"):
+        WorkLocation.model_validate({"states": ["national", "QLD"]})
+    with pytest.raises(ValidationError):
+        WorkLocation.model_validate({"states": []})
+
+
+def test_post_award_kind_is_gone() -> None:
+    assert "post_award" not in [k.value for k in RequirementKind]
 
 
 # --- the committed golden set --------------------------------------------------------------------

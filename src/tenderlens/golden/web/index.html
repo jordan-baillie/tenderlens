@@ -23,9 +23,17 @@
             white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #selbar.empty { background:var(--bg); color:var(--muted); }
   main { display:grid; grid-template-columns:1fr 540px; min-height:0; }
-  #left { display:grid; grid-template-rows:auto 1fr; min-height:0; border-right:1px solid var(--line); }
+  #left { display:grid; grid-template-rows:auto auto 1fr; min-height:0; border-right:1px solid var(--line); }
   #docbar { display:flex; gap:8px; padding:8px; background:var(--panel); border-bottom:1px solid var(--line); }
   #docbar select#doc { flex:1; min-width:0; }
+  #q { width:230px; }
+  #results { max-height:38vh; overflow:auto; background:#fffef5; border-bottom:1px solid var(--line); font-size:12.5px; }
+  #results:empty { display:none; }
+  #results .hit { padding:4px 10px; cursor:pointer; border-bottom:1px solid #f1eedc; }
+  #results .hit:hover { background:#fff6c8; }
+  #results .hit b { font-weight:600; } #results mark { background:#ffe066; }
+  #results .rhead { padding:4px 10px; display:flex; gap:8px; color:var(--muted); position:sticky; top:0; background:#fffef5; }
+  .textLayer span.hl { background:rgba(255,210,0,.45); }
   #viewer { overflow:auto; padding:12px; }
   .pnum { font-size:12px; color:var(--muted); margin:10px auto 3px; text-align:center; }
   .page { position:relative; margin:0 auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.15);
@@ -85,6 +93,7 @@
   <h1 id="title">TenderLens labeller</h1>
   <span class="pill" id="progress"></span>
   <span class="pill" id="saved">loading</span>
+  <a id="guide" href="https://claude.ai/artifact/HHm6fptASTdS3RoqyTzmYd" target="_blank" rel="noopener" class="pill">Field guide</a>
   <span class="spacer"></span>
   <span id="timer" class="pill" title="Counts while this tab is open and you're active. Pauses after 5 idle minutes."></span>
   <button id="pause">Pause</button>
@@ -96,7 +105,9 @@
     <div id="docbar">
       <select id="doc" title="Document"></select>
       <select id="role" title="Role of this document (needed for any file you cite)"></select>
+      <input id="q" type="search" placeholder="Search all files (Enter)" title="Searches every page of every file, not just what's on screen">
     </div>
+    <div id="results"></div>
     <div id="viewer"></div>
   </section>
   <section id="right">
@@ -112,7 +123,7 @@ import * as pdfjsLib from "/static/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/pdf.worker.min.mjs";
 
 const $ = (id) => document.getElementById(id);
-let L, INFO, ROLES, STATUSES, STATUS = { problems: [], blockers: [] };
+let L, INFO, ROLES, STATUSES, NOTICE = "notice", STATUS = { problems: [], blockers: [] };
 let cur = null, docIdx = 0, sel = null;
 
 // ---------- helpers ----------
@@ -138,7 +149,7 @@ const pretty = (name) => name.replaceAll("_", " ");
 async function load() {
   const r = await fetch("/api/label");
   const d = await r.json();
-  L = d.label; INFO = d.fields; ROLES = d.roles; STATUSES = d.statuses; STATUS = d.status;
+  L = d.label; INFO = d.fields; ROLES = d.roles; STATUSES = d.statuses; STATUS = d.status; NOTICE = d.notice;
   for (const n of Object.keys(INFO)) L.fields[n] ??= blank();
   $("title").textContent = `Labelling ${L.tender_id}`;
   timer.base = L.labelling?.minutes_taken || 0;
@@ -241,6 +252,7 @@ async function renderPdf(buf) {
     await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp,
                         transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null }).promise;
     await new pdfjsLib.TextLayer({ textContentSource: await page.getTextContent(), container: tl, viewport: vp }).render();
+    highlight(div);
   }
   for (let n = 1; n <= pdf.numPages; n++) {
     const vp = (await pdf.getPage(n)).getViewport({ scale });
@@ -251,6 +263,106 @@ async function renderPdf(buf) {
     observer.observe(div);
   }
 }
+
+// ---------- search every page of every file ----------
+const textCache = new Map();  // doc index -> [{page, text}] or null if the viewer can't read it
+let hlQuery = null;
+const squash = (s) => s.replace(/\s+/g, "").toLowerCase();
+
+async function docText(i) {
+  if (textCache.has(i)) return textCache.get(i);
+  let out = null;
+  const r = await fetch(`/api/doc/${i}`);
+  if (r.ok) {
+    if ((r.headers.get("Content-Type") || "").startsWith("application/pdf")) {
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength <= 40e6) {  // skip huge drawing sets
+        const task = pdfjsLib.getDocument({ data: buf });
+        const pdf = await task.promise;
+        out = [];
+        for (let n = 1; n <= pdf.numPages; n++) {
+          const tc = await (await pdf.getPage(n)).getTextContent();
+          out.push({ page: n, text: tc.items.map((it) => it.str + (it.hasEOL ? " " : "")).join(" ").replace(/\s+/g, " ") });
+        }
+        await task.destroy();
+      }
+    } else {
+      const div = h("div", {}); div.append(...sanitise(await r.text()));
+      out = [{ page: null, text: div.textContent.replace(/\s+/g, " ") }];
+    }
+  }
+  textCache.set(i, out);
+  return out;
+}
+
+function findAll(text, query) {
+  // Match ignoring spaces and case: PDF text often splits or glues words.
+  const map = [], chars = [];
+  for (let k = 0; k < text.length; k++) if (!/\s/.test(text[k])) { chars.push(text[k].toLowerCase()); map.push(k); }
+  const hay = chars.join(""), needle = squash(query), hits = [];
+  for (let at = hay.indexOf(needle); at >= 0 && hits.length < 50; at = hay.indexOf(needle, at + needle.length))
+    hits.push([map[at], map[at + needle.length - 1] + 1]);
+  return hits;
+}
+
+async function search(query) {
+  const box = $("results"); box.innerHTML = "";
+  if (squash(query).length < 2) return;
+  const head = h("div", { class: "rhead" }, h("span", {}, "Searching…"), h("span", { class: "spacer" }),
+    h("button", { onclick: () => { box.innerHTML = ""; hlQuery = null; } }, "close"));
+  box.append(head);
+  let total = 0; const skipped = [];
+  for (let i = 0; i < L.docs.length; i++) {
+    const pages = await docText(i);
+    if (pages === null) { skipped.push(L.docs[i].file); continue; }
+    for (const { page, text } of pages) {
+      for (const [a, b] of findAll(text, query)) {
+        if (++total > 300) break;
+        const hit = h("div", { class: "hit", onclick: () => openHit(i, page, query) },
+          h("b", {}, `${L.docs[i].file}${page ? " p." + page : ""}: `), "…" + text.slice(Math.max(0, a - 70), a),
+          h("mark", {}, text.slice(a, b)), text.slice(b, b + 70) + "…");
+        box.append(hit);
+      }
+    }
+    head.firstChild.textContent = `Searching… ${total} hit(s) so far`;
+  }
+  head.firstChild.textContent = `${total} hit(s) for “${query}”` + (skipped.length ? ` · not searched: ${skipped.join(", ")}` : "");
+}
+
+async function openHit(i, page, query) {
+  hlQuery = query;
+  if (i !== docIdx) await showDoc(i);
+  if (page) {
+    const target = document.querySelector(`[data-page="${page}"]`);
+    target?.scrollIntoView({ block: "start" });
+    if (target?.dataset.done) highlight(target);
+  } else if (window.find) {
+    window.getSelection().removeAllRanges(); window.find(query);
+  }
+}
+
+function highlight(div) {
+  div.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl"));
+  if (!hlQuery) return;
+  const needle = squash(hlQuery);
+  const spans = [...div.querySelectorAll(".textLayer span")];
+  const parts = spans.map((s) => squash(s.textContent));
+  // mark every run of spans whose joined text contains the query
+  for (let a = 0; a < spans.length; a++) {
+    let acc = "";
+    for (let b = a; b < spans.length && acc.length < needle.length + 200; b++) {
+      acc += parts[b];
+      if (acc.includes(needle)) {
+        // only the shortest run: if it still matches without span a, a later start will mark it
+        if (!acc.slice(parts[a].length).includes(needle)) for (let k = a; k <= b; k++) spans[k].classList.add("hl");
+        break;
+      }
+    }
+  }
+  div.querySelector(".hl")?.scrollIntoView({ block: "center" });
+}
+
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") search($("q").value); });
 
 // ---------- selection → evidence ----------
 document.addEventListener("selectionchange", () => {
@@ -396,9 +508,10 @@ function evidenceEditor(arr, onAdd) {
       h("div", { class: "q" }, `“${ev.quote}”`)));
   });
   const add = h("button", { "data-needsel": 1, onclick: () => { arr.push(span()); onAdd(); changed(); renderEditor(); } }, "+ Add selection");
-  const file = h("select", {}, ...L.docs.map((d) => h("option", { value: d.file }, d.file)));
+  const file = h("select", {}, h("option", { value: NOTICE }, "AusTender notice page"),
+    ...L.docs.map((d) => h("option", { value: d.file }, d.file)));
   const pg = h("input", { type: "number", class: "page", min: 1, placeholder: "page" });
-  const q = h("textarea", { placeholder: "Exact words (for files the viewer can't show, e.g. spreadsheets)" });
+  const q = h("textarea", { placeholder: "Exact words (for the notice page, or files the viewer can't show, e.g. spreadsheets)" });
   const manual = h("button", { onclick: () => {
     if (!q.value.trim()) return toast("Type the quote first");
     arr.push({ file: file.value, page: pg.value ? +pg.value : null, page_label: null, source_clause: null, quote: q.value.trim() });
