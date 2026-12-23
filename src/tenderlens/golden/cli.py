@@ -206,9 +206,14 @@ def cmd_prefill(args: argparse.Namespace) -> int:
     reply = ask(system, user)
     sugg = prefill.build_suggestions(loaded, reply, texts, skipped, args.model)
     _dump(out, sugg)
-    fields = sugg["fields"].values()
-    ready = sum(f["acceptable"] for f in fields)
-    print(f"saved {out} (private). {reply.model} suggested {len(sugg['fields'])} field(s); {ready} pass every check.")
+    fields = list(sugg["fields"].values())
+    found = [f for f in fields if f["status"] in ("found", "ambiguous")]
+    ready = sum(f["acceptable"] for f in found)
+    absent = sum(f["status"] == "not_found" for f in fields)
+    print(f"saved {out} (private), answered by {reply.model}.")
+    print(
+        f"  {len(found)} answer(s), {ready} with every quote found in the documents; {absent} 'not in the documents'."
+    )
     print(f"next: tenderlens-label serve {args.tender_id}")
     return 0
 

@@ -1,6 +1,9 @@
 # Golden set
 
-30 AusTender tenders (20 dev, 10 test), hand-labelled against schema `tenders-au` v0.3.0. Rules are in
+30 AusTender tenders (20 dev, 10 test), labelled against schema `tenders-au` v0.3.0. Labels are
+**model-assisted**: a model suggests every field with quotes, and a person accepts, fixes or rejects
+each one (decision 2026-12-23). Every public label records which model helped and what the person did
+with each field. Rules are in
 the labelling guide (`03-labelling-guide.md` in the project knowledge). **Never tune prompts on test.**
 
 ## Two files per tender
@@ -33,21 +36,41 @@ label, so a quote in a public file fails CI. A work file inside `golden/` also f
 ## Label in your browser (easiest)
 
 ```bash
-uv run tenderlens-label new CSIRORFT2026028     # once per tender
-uv run tenderlens-label serve CSIRORFT2026028   # opens http://127.0.0.1:8765/
+uv sync --extra prefill                          # once: installs the Anthropic SDK
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+uv run tenderlens-label new CSIRORFT2026028      # once per tender
+uv run tenderlens-label prefill CSIRORFT2026028  # AI suggests all 22 answers (shows the cost, asks first)
+uv run tenderlens-label serve CSIRORFT2026028    # opens http://127.0.0.1:8765/
 ```
 
+`prefill` sends the PDF and Word text to Claude Opus 5.6 (change with `--model`) and saves its answers
+to `data/labels/{id}.suggestions.json` (private). Nothing goes into your label until you act on it.
+Every quote the model gives is checked against the document text; an answer whose quotes aren't all
+found can't be marked correct in one click.
+
 ```
-+------------------------------------+---------------------------------+
-| [rft] Head Document.pdf  [role v]  | 1. tender id   o  2. title  o   |
-|                                    | 5. closing datetime  * ...      |  * found  o empty
-|   page 4                           |---------------------------------|
-|   ...Tenders close at 2pm...  <--  | 5. closing datetime             |
-|      select text with the mouse    | [found] [not found] [ambiguous] |
-|                                    | Value  {"local": ..., ...}      |
-| Selected: "Tenders close..." p.4   | Evidence  + Add selection       |
-+------------------------------------+---------------------------------+
++------------------------------------+------------------------------------------+
+| [rft] Head Document.pdf  [role v]  | QUESTION 11 OF 22 · MANDATORY REQS       |
+|                                    | What must every bid include or meet,     |
+|   page 4                           | or it gets thrown out?                   |
+|   ...must hold public liability... | AI'S ANSWER  1. [mandatory] Hold PL ...  |
+|      ^ highlighted automatically   | "The supplier must hold ..." ✓ p.4       |
+|                                    | [✓ Correct Y] [✎ Fix it F] [✗ Not there N]|
+|                                    | Search: insurance (4)  must (31) ...     |
++------------------------------------+------------------------------------------+
 ```
+
+- One question at a time, in plain English. Read the highlighted quote, then press **Correct** (Y),
+  **Fix it** (F, opens the editor with the answer filled in) or **Not in the documents** (N). It moves
+  to the next unanswered question. ← and → step through. The dots at the top are the 22 questions.
+- When the AI found nothing, it says so and shows one-click searches with hit counts. Missed items are
+  where the AI is most often wrong, so run them before you press **Agree, it's not there**.
+- **Export** records, per field, whether you accepted, edited, rejected or added what the AI missed,
+  and the model's name. That goes in the public label (`prefill`) and `golden/manifest.csv`
+  (`prefill_model`), so acceptance rates can be reported and the model is kept out of the benchmark.
+- Without `prefill`, the same screen works: every question says "No AI suggestion" and you fill it in.
+
+Editing by hand (under **Edit the answer by hand**):
 
 - Select text in a PDF and press **+ Add selection**: file, page and the exact quote are filled in.
   For requirement lists, **New item from selection** makes an item with the text and its evidence.

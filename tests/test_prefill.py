@@ -298,3 +298,24 @@ def test_old_manifest_without_prefill_column_still_reads(tmp_path: Path) -> None
         ",".join(cols) + "\n" + ",".join(["X", "AusTender", "g", "u", "dev"] + [""] * (len(cols) - 5)) + "\n"
     )
     assert manifest.read(old)[0].prefill_model == ""
+
+
+def test_labeller_serves_suggestions_and_hides_stale_ones(env: dict[str, Path], fake_model: list[Any]) -> None:
+    from tenderlens.golden.serve import App, DocFinder, field_info
+
+    assert run(env, "prefill", TID, "--docs", str(env["docs"]), "--yes") == 0
+    app = App(
+        TID,
+        work_path(env),
+        DocFinder(TID, env["work"], env["docs"], env["work"]),
+        env["work"],
+        lambda: (True, []),
+        suggestions_path(work_path(env)),
+    )
+    sugg = app.suggestions()
+    assert sugg is not None and not sugg["stale"] and sugg["fields"]["title"]["acceptable"]
+    data = json.loads(work_path(env).read_text())
+    data["docs"] = data["docs"][:1]
+    work_path(env).write_text(json.dumps(data))
+    assert app.suggestions()["stale"]  # type: ignore[index]
+    assert all(info["question"].endswith("?") or "notice" in info["question"] for info in field_info().values())

@@ -22,7 +22,7 @@
   #selbar { padding:6px 14px; background:#fffbe6; border-bottom:1px solid #f0e2a6; font-size:13px;
             white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #selbar.empty { background:var(--bg); color:var(--muted); }
-  main { display:grid; grid-template-columns:1fr 540px; min-height:0; }
+  main { display:grid; grid-template-columns:1fr 600px; min-height:0; }
   #left { display:grid; grid-template-rows:auto auto 1fr; min-height:0; border-right:1px solid var(--line); }
   #docbar { display:flex; gap:8px; padding:8px; background:var(--panel); border-bottom:1px solid var(--line); }
   #docbar select#doc { flex:1; min-width:0; }
@@ -42,7 +42,6 @@
   .docx { background:#fff; max-width:900px; margin:0 auto; padding:30px 40px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
   .docx table { border-collapse:collapse; } .docx td, .docx th { border:1px solid #ccc; padding:3px 6px; }
   #right { overflow:auto; padding:12px; background:var(--panel); }
-  #fieldgrid { display:grid; grid-template-columns:repeat(2, 1fr); gap:4px; margin-bottom:12px; }
   .fbtn { text-align:left; display:flex; gap:6px; align-items:center; padding:4px 8px; font-size:12.5px; }
   .fbtn.cur { outline:2px solid var(--accent); }
   .dot { width:9px; height:9px; border-radius:50%; background:#fff; border:1.5px solid var(--nf); flex:none; }
@@ -81,6 +80,37 @@
   .clues button { font-size:12px; padding:1px 7px; border-radius:10px; }
   .fbtn .ai { font-size:10px; color:var(--accent); margin-left:auto; }
   .fbtn .ai.bad { color:var(--amb); }
+  body { font-size:15px; }
+  #dots { display:flex; gap:3px; }
+  #dots button { width:15px; height:15px; padding:0; border-radius:50%; border:1.5px solid var(--nf); background:#fff; }
+  #dots button.found { background:var(--found); border-color:var(--found); }
+  #dots button.not_found { background:var(--nf); }
+  #dots button.ambiguous { background:var(--amb); border-color:var(--amb); }
+  #dots button.ai { border-color:var(--accent); border-width:2px; }
+  #dots button.cur { outline:2px solid var(--ink); outline-offset:1px; }
+  #right { padding:18px 20px; }
+  .step { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.04em; }
+  h2.q { font-size:21px; line-height:1.3; margin:4px 0 6px; }
+  .answer { border-radius:10px; padding:12px 14px; margin:12px 0; font-size:16px; white-space:pre-wrap; }
+  .answer.ai { background:#eef3fd; border:1px solid #c9d6f2; }
+  .answer.mine { background:#eef8f1; border:1px solid #bfe3cb; }
+  .answer.none { background:#f3f4f6; border:1px solid var(--line); }
+  .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; white-space:normal; }
+  .quote { border-left:3px solid var(--found); padding:6px 10px; margin:6px 0; background:#fafbfc; cursor:pointer; font-size:14px; }
+  .quote.bad { border-color:var(--bad); }
+  .quote:hover { background:#fff6c8; }
+  .quote .src { font-size:12px; color:var(--muted); margin-top:3px; }
+  .acts { display:flex; gap:8px; margin:14px 0 6px; flex-wrap:wrap; }
+  .acts button { font-size:16px; padding:10px 16px; border-radius:8px; }
+  .acts .yes { background:var(--found); color:#fff; border-color:var(--found); }
+  .acts .no { color:var(--bad); }
+  .acts kbd { font-size:11px; opacity:.7; margin-left:6px; }
+  .nav { display:flex; gap:8px; margin-top:10px; }
+  .clues { display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--muted); margin:10px 0; }
+  .clues button { font-size:13px; padding:2px 9px; border-radius:12px; }
+  .clues button.zero { opacity:.55; }
+  #adv { margin-top:18px; border-top:1px solid var(--line); padding-top:8px; }
+  #adv > summary { cursor:pointer; color:var(--accent); }
   #problems { margin-top:16px; border-top:1px solid var(--line); padding-top:8px; font-size:12.5px; }
   #problems li { cursor:pointer; } #problems li:hover { text-decoration:underline; }
   #toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#222; color:#fff;
@@ -102,6 +132,7 @@
 <body>
 <header>
   <h1 id="title">TenderLens labeller</h1>
+  <div id="dots" title="Each dot is one question. Filled = answered."></div>
   <span class="pill" id="progress"></span>
   <span class="pill" id="saved">loading</span>
   <a id="guide" href="https://claude.ai/artifact/HHm6fptASTdS3RoqyTzmYd" target="_blank" rel="noopener" class="pill">Field guide</a>
@@ -122,8 +153,8 @@
     <div id="viewer"></div>
   </section>
   <section id="right">
-    <div id="fieldgrid"></div>
-    <div id="editor"></div>
+    <div id="card"></div>
+    <details id="adv"><summary>Edit the answer by hand</summary><div id="editor"></div></details>
     <div id="problems"></div>
   </section>
 </main>
@@ -176,6 +207,7 @@ function changed() {
   $("saved").textContent = "editing…";
   clearTimeout(saveT); saveT = setTimeout(save, 700);
   renderGrid();
+  if (cur && !document.activeElement?.closest?.("#card")) renderCard(false);
 }
 async function save() {
   L.labelling.minutes_taken = timer.minutes() || null;
@@ -402,18 +434,20 @@ function problemFields() {
   return out;
 }
 function renderGrid() {
-  const grid = $("fieldgrid"); grid.innerHTML = "";
+  const dots = $("dots"); dots.innerHTML = "";
   const bad = problemFields();
   Object.keys(INFO).forEach((n, i) => {
     const st = L.fields[n].status, sg = SUG?.fields?.[n];
-    const ai = !st && sg ? h("span", { class: "ai" + (sg.acceptable ? "" : " bad"), title: sg.acceptable ? "Suggestion ready to check" : "Suggestion needs work" }, sg.acceptable ? "AI" : "AI ⚠") : null;
-    grid.append(h("button", { class: "fbtn" + (n === cur ? " cur" : ""), onclick: () => select(n) },
-      h("span", { class: "dot " + (st || "") }), `${i + 1}. ${pretty(n)}`, bad.has(n) ? h("span", { class: "warn" }, "!") : ai));
+    const cls = [st || "", !st && sg ? "ai" : "", n === cur ? "cur" : ""].join(" ");
+    dots.append(h("button", { class: cls, title: `${i + 1}. ${pretty(n)}${bad.has(n) ? " (has a problem)" : ""}`, onclick: () => select(n) }));
   });
   const done = Object.values(L.fields).filter((f) => f.status).length;
-  $("progress").textContent = `${done}/${Object.keys(INFO).length} fields`;
+  $("progress").textContent = `${done} of ${Object.keys(INFO).length} answered`;
 }
-function select(n) { cur = n; renderGrid(); renderEditor(); }
+function select(n) {
+  cur = n; renderGrid(); renderCard(true); renderEditor();
+  $("adv").open = false;
+}
 
 // ---------- field editor ----------
 function setStatus(f, st) {
@@ -432,9 +466,6 @@ function renderEditor() {
   ed.innerHTML = "";
   ed.append(h("h2", {}, `${Object.keys(INFO).indexOf(cur) + 1}. ${pretty(cur)}`));
   if (info.hint) ed.append(h("div", { class: "hint" }, info.hint));
-  const sg = SUG?.fields?.[cur];
-  if (sg) ed.append(suggestionPanel(cur, f, sg));
-  ed.append(cluesRow(info, sg));
   ed.append(h("div", { class: "row status" },
     ...STATUSES.map((s) => h("button", { class: (f.status === s ? "on " : "") + s, onclick: () => setStatus(f, s) }, pretty(s))),
     h("button", { onclick: () => setStatus(f, null), title: "Back to unlabelled" }, "clear")));
@@ -487,45 +518,130 @@ function nextUnlabelled() {
   return [...names.slice(i + 1), ...names.slice(0, i)].find((n) => !L.fields[n].status) || null;
 }
 
-function suggestionPanel(name, f, sg) {
-  const info = INFO[name], d = sg.draft;
-  const labelled = !!f.status;
-  const box = h("div", { class: "sugg" + (labelled ? " done" : "") });
-  const what = sg.status === "unknown" ? "can't tell from these files (check the notice page)" : pretty(sg.status);
-  box.append(h("div", { class: "shead" }, h("b", {}, `AI suggestion: ${what}`), `confidence ${sg.confidence}`,
-    h("span", { class: "spacer" }), labelled ? (same([f.status, f.value], [d.status, d.value]) ? "your label matches it" : "your label differs") : ""));
-  if (sg.status === "found" || sg.status === "ambiguous") box.append(showValue(d.value, info));
-  if (d.note) box.append(h("div", { class: "hint" }, "Model's note: " + d.note));
-  for (const c of sg.checks) {
-    const span = c.where.split(".").reduce((o, k) => o?.[k], d);
-    box.append(h("div", { class: "chk " + (c.ok ? "ok" : "bad") },
-      c.ok ? "✓ quote found" : "✗ " + c.detail, c.ok && c.detail !== "ok" ? ` (${c.detail}; page corrected)` : "",
-      ` · ${c.file}${c.page ? " p." + c.page : ""} `,
-      h("button", { title: "Show in document", onclick: () => { hlQuery = span?.quote || null; jumpTo({ file: c.file, page: c.page }); } }, "↗"),
-      span?.quote ? h("div", { class: "q" }, `“${short(span.quote, 220)}”`) : null));
-  }
-  for (const p of sg.problems) box.append(h("div", { class: "err" }, "Doesn't fit the schema: " + p));
-  if (sg.status === "not_found" || sg.status === "unknown")
-    box.append(h("div", { class: "hint" }, "Absent answers are where the model is most often wrong. Run the searches below before you agree."));
-  if (!labelled) {
-    const why = sg.status === "unknown" ? "Nothing to accept: find it yourself."
-      : sg.acceptable ? "Accept only after reading every quote and checking the value against it."
-      : "Can't accept in one click: a quote wasn't found or the value doesn't fit. Start from it and fix it.";
-    const acc = h("button", { class: "primary", disabled: !sg.acceptable, title: why, onclick: () => {
-      takeSuggestion(name, d, sg); toast("Accepted. Next field."); const n = nextUnlabelled(); n ? select(n) : renderEditor();
-    } }, "Accept");
-    const start = h("button", { disabled: sg.status === "unknown", title: "Copies the suggestion (only quotes that were found) so you can fix it",
-      onclick: () => { takeSuggestion(name, sg.draft_verified, sg); renderEditor(); } }, "Start from this");
-    box.append(h("div", { class: "row" }, acc, start, h("span", { class: "hint" }, why)));
-  }
-  return box;
+function objText(o, sep = "; ") {
+  return Object.entries(o)
+    .filter(([k, x]) => k !== "evidence" && x !== null && x !== "" && !(Array.isArray(x) && !x.length))
+    .map(([k, x]) => `${pretty(k)}: ${Array.isArray(x) ? x.map((y) => (typeof y === "object" ? objText(y) : y)).join(", ") : typeof x === "object" ? objText(x) : x}`)
+    .join(sep);
+}
+function human(v, kind) {
+  if (v === null || v === undefined) return "(nothing filled in yet)";
+  if (kind === "requirements") return v.map((it, i) => `${i + 1}. ${it.kind ? "[" + pretty(it.kind) + "] " : ""}${it.text}`).join("\n");
+  if (Array.isArray(v)) return v.length ? v.map((x, i) => (typeof x === "object" ? `${i + 1}. ${objText(x)}` : "• " + x)).join("\n") : "(none)";
+  if (typeof v === "object") return objText(v, "\n") || "(empty)";
+  return String(v);
+}
+const statusWords = { found: "Found", not_found: "Not in the documents", ambiguous: "Unclear (documents conflict)" };
+
+function quotesOf(sg) {
+  const seen = new Set();
+  return sg.checks.map((c) => ({ ...c, quote: c.where.split(".").reduce((o, k) => o?.[k], sg.draft)?.quote }))
+    .filter((q) => { const k = `${q.file}|${q.page}|${q.quote}`; return !seen.has(k) && seen.add(k); });
+}
+function showQuote(file, page, quote) {
+  const i = L.docs.findIndex((d) => d.file === file);
+  if (i >= 0 && quote) openHit(i, page, quote);
 }
 
-function cluesRow(info, sg) {
-  const lead = sg && (sg.status === "not_found" || sg.status === "unknown") ? "Search before agreeing:" : "Check for anything missed:";
-  return h("div", { class: "clues" }, lead,
-    ...info.clues.map((c) => h("button", { onclick: () => { $("q").value = c; search(c); } }, c)));
+let cardToken = 0;
+function act(fn) { return () => { fn(); renderGrid(); renderCard(false); renderEditor(); }; }
+function goNext() { const n = nextUnlabelled(); if (n) select(n); else { toast("All 22 answered. Check the problems list, then Export.", 5000); renderCard(false); } }
+function step(d) { const names = Object.keys(INFO); select(names[(names.indexOf(cur) + d + names.length) % names.length]); }
+function setNotFound(name) { Object.assign(L.fields[name], { status: "not_found", value: null, evidence: [] }); changed(); }
+function openEditor(name, draft) {
+  const f = L.fields[name];
+  if (!f.status) { if (draft) takeSuggestion(name, draft); else f.status = "found"; }
+  renderGrid(); renderCard(false); renderEditor(); $("adv").open = true; $("adv").scrollIntoView({ behavior: "smooth" });
 }
+
+function renderCard(autoJump) {
+  const name = cur, f = L.fields[name], info = INFO[name], sg = SUG?.fields?.[name], card = $("card");
+  const token = ++cardToken, names = Object.keys(INFO);
+  card.innerHTML = "";
+  card.append(h("div", { class: "step" }, `Question ${names.indexOf(name) + 1} of ${names.length} · ${pretty(name)}`),
+    h("h2", { class: "q" }, info.question));
+  if (info.hint) card.append(h("div", { class: "hint" }, info.hint));
+  const btn = (cls, label, key, fn, opts = {}) => h("button", { class: cls, onclick: fn, ...opts }, label, key ? h("kbd", {}, key) : null);
+  CARD_KEYS = {};
+
+  if (f.status) {
+    card.append(h("div", { class: "answer mine" }, h("div", { class: "lab" }, `Your answer · ${statusWords[f.status]}`),
+      f.status === "not_found" ? "Not in the documents" : human(f.value, info.kind)));
+    if (f.note) card.append(h("div", { class: "hint" }, "Note: " + f.note));
+    if (sg && sg.status !== "unknown") {
+      const same = JSON.stringify([f.status, f.value]) === JSON.stringify([sg.draft.status, sg.draft.value]);
+      card.append(h("div", { class: "hint" }, same ? "Same as the AI's answer." : "Different from the AI's answer."));
+    }
+    CARD_KEYS = { c: () => openEditor(name) };
+    card.append(h("div", { class: "acts" }, btn("", "✎ Change", "C", CARD_KEYS.c),
+      btn("", "Start over", null, act(() => { Object.assign(f, blank()); changed(); }))));
+  } else if (sg && (sg.status === "found" || sg.status === "ambiguous")) {
+    card.append(h("div", { class: "answer ai" }, h("div", { class: "lab" }, `AI's answer · ${statusWords[sg.status]} · ${sg.confidence} confidence`),
+      human(sg.draft.value, info.kind)));
+    if (sg.draft.note) card.append(h("div", { class: "hint" }, "AI's note: " + sg.draft.note));
+    card.append(h("div", { class: "lab" }, "Where the documents say so (click to see it highlighted)"));
+    for (const q of quotesOf(sg)) {
+      card.append(h("div", { class: "quote" + (q.ok ? "" : " bad"), onclick: () => showQuote(q.file, q.page, q.quote) },
+        `“${short(q.quote || "", 400)}”`,
+        h("div", { class: "src" }, `${q.ok ? "✓ found in" : "✗ NOT found in"} ${q.file}${q.page ? ", page " + q.page : ""}${q.ok && q.detail !== "ok" ? " (page corrected)" : ""}`)));
+    }
+    for (const p of sg.problems) card.append(h("div", { class: "err" }, "The AI's answer doesn't fit the form: " + p));
+    CARD_KEYS = {
+      y: sg.acceptable ? act(() => { takeSuggestion(name, sg.draft); goNext(); }) : null,
+      f: () => openEditor(name, sg.draft_verified),
+      n: act(() => { setNotFound(name); goNext(); }),
+    };
+    card.append(h("div", { class: "acts" },
+      btn("yes", "✓ Correct", "Y", CARD_KEYS.y, { disabled: !sg.acceptable }),
+      btn("", "✎ Fix it", "F", CARD_KEYS.f),
+      btn("no", "✗ Not in the documents", "N", CARD_KEYS.n)));
+    card.append(h("div", { class: "hint" }, sg.acceptable
+      ? "Correct only if the highlighted words say exactly this, and nothing is missing."
+      : "Can't mark it correct: a quote wasn't found or the answer doesn't fit. Fix it instead."));
+  } else {
+    const ai = !sg ? null : sg.status === "unknown" ? "The AI couldn't tell from these files." : "The AI found nothing.";
+    card.append(h("div", { class: "answer none" }, h("div", { class: "lab" }, sg ? "AI's answer" : "No AI suggestion"),
+      ai || "Answer it yourself.", sg?.draft?.note ? "\n" + sg.draft.note : ""));
+    if (sg?.status === "not_found") card.append(h("div", { class: "hint" }, "This is where the AI is most often wrong. Try the searches below first."));
+    CARD_KEYS = { y: sg?.status === "not_found" ? act(() => { takeSuggestion(name, sg.draft); goNext(); }) : null,
+                  f: () => openEditor(name), n: act(() => { setNotFound(name); goNext(); }) };
+    card.append(h("div", { class: "acts" },
+      sg?.status === "not_found" ? btn("yes", "✓ Agree, it's not there", "Y", CARD_KEYS.y) : null,
+      btn("", "✎ I found it", "F", CARD_KEYS.f),
+      sg?.status === "not_found" ? null : btn("no", "✗ Not in the documents", "N", CARD_KEYS.n)));
+  }
+
+  const chips = info.clues.map((c) => h("button", { title: "Search every file", onclick: () => { $("q").value = c; search(c); } }, c));
+  card.append(h("div", { class: "clues" }, "Search the documents:", ...chips));
+  clueCounts(info.clues, chips, token);
+  card.append(h("div", { class: "nav" }, btn("", "← Back", null, () => step(-1)), btn("", "Skip →", null, () => step(1)),
+    h("span", { class: "hint" }, "Keys: Y, F, N, ← →")));
+
+  if (autoJump && sg && !f.status) {
+    const first = quotesOf(sg).find((q) => q.ok);
+    if (first) showQuote(first.file, first.page, first.quote);
+  }
+}
+let CARD_KEYS = {};
+
+async function clueCounts(clues, chips, token) {
+  for (let k = 0; k < clues.length; k++) {
+    let n = 0;
+    for (let i = 0; i < L.docs.length; i++) for (const { text } of (await docText(i)) || []) n += findAll(text, clues[k]).length;
+    if (token !== cardToken) return;
+    chips[k].textContent = `${clues[k]} (${n})`;
+    if (!n) chips[k].classList.add("zero");
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowright") return step(1);
+  if (k === "arrowleft") return step(-1);
+  const fn = CARD_KEYS[k];
+  if (fn) { e.preventDefault(); fn(); }
+});
 
 function refreshSelButtons() { document.querySelectorAll("[data-needsel]").forEach((b) => (b.disabled = !sel)); }
 

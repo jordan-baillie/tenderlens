@@ -188,6 +188,34 @@ CLUES: dict[str, list[str]] = {
 }
 
 
+# The question each field answers, in plain English, for the review screen.
+QUESTIONS: dict[str, str] = {
+    "tender_id": "What is the tender's reference number (the ATM ID)?",
+    "title": "What is the tender called?",
+    "agency": "Which government agency is buying?",
+    "approach_type": "How is the agency buying: open tender, limited tender, panel, or something else?",
+    "closing_datetime": "When do bids close (date, time and time zone)?",
+    "question_cutoff_datetime": "What's the last day suppliers can ask questions?",
+    "lodgement": "How and where do suppliers hand in their bid?",
+    "estimated_value": "Does it say how much the contract is worth?",
+    "contract_term": "How long is the contract, and can it be extended?",
+    "conditions_for_participation": "What must a supplier be or have just to be allowed to bid?",
+    "mandatory_requirements": "What must every bid include or meet, or it gets thrown out?",
+    "evaluation_criteria": "What will bids be judged on, and how much does each part count?",
+    "insurance_requirements": "What insurance must the supplier hold, and for how much?",
+    "briefings": "Is there a briefing or site visit, and is it compulsory?",
+    "contact": "Who do suppliers contact (name or role, and email)?",
+    "sme_or_indigenous_provisions": "Does anything give small or Indigenous businesses a benefit, or set a rule "
+    "about them?",
+    "addenda": "Have any addenda (official changes) been issued?",
+    "category_code": "What's the UNSPSC category code? It's only on the AusTender notice page.",
+    "bid_structure": "Can suppliers bid together (joint bids), or offer an alternative solution?",
+    "work_location": "Where will the work be done?",
+    "standards_referenced": "Which standards (like AS 1657) do the documents name?",
+    "licences_and_training": "What licences, clearances or training must the supplier's people have?",
+}
+
+
 def field_info() -> dict[str, dict[str, Any]]:
     """Editor kind per field: text, enum, list (one per line), requirements, or json (with a key skeleton)."""
     info: dict[str, dict[str, Any]] = {}
@@ -206,6 +234,7 @@ def field_info() -> dict[str, dict[str, Any]]:
         if name in _HINTS:
             info[name]["hint"] = _HINTS[name]
         info[name]["clues"] = CLUES[name]
+        info[name]["question"] = QUESTIONS[name]
     return info
 
 
