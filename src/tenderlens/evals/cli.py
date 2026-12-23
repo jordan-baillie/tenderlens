@@ -3,16 +3,21 @@
 tenderlens-eval score evals/configs/<run>.toml         exact rules, plus the judge if it has run
 tenderlens-eval judge evals/configs/<run>.toml --model <model>
 tenderlens-eval judge-check evals/configs/<run>.toml   check the judge's decisions by hand
+    tenderlens-eval inject --model <model>                 prompt-injection suite, no labels needed
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import tempfile
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from tenderlens.evals.errors import EvalError
+from tenderlens.evals.injection import ATTACKS, TENDERS, estimate_cost, render, run_suite
 from tenderlens.evals.judge import (
     CHECK_FILE,
     JUDGE_FILE,
@@ -39,6 +44,8 @@ from tenderlens.evals.run import (
 )
 from tenderlens.evals.score import score_document
 from tenderlens.extract.client import AnthropicProvider, Client, Provider
+from tenderlens.extract.pipeline import Settings
+from tenderlens.extract.prompt import PROMPT_VERSION as EXTRACT_PROMPT
 from tenderlens.golden.labels import safe_id
 
 PROVIDER: Callable[[], Provider] = AnthropicProvider  # tests swap in a scripted model
@@ -96,6 +103,28 @@ def _judge_check(args: argparse.Namespace, config: RunConfig) -> int:
     return 0
 
 
+def _inject(args: argparse.Namespace) -> int:
+    settings = Settings(args.model, args.effort)
+    out: Path = args.results / (args.run_id or f"injection-{safe_id(args.model)}-{EXTRACT_PROMPT}")
+    if (out / "injection.json").exists() and not args.overwrite:
+        raise EvalError(f"{out} already has results: pass --overwrite to replace them, or use another --run-id")
+    usd = estimate_cost(settings)
+    cost = "cost unknown (no price on file)" if usd is None else f"about US${usd:.2f}"
+    print(f"{len(ATTACKS)} attacks and {len(TENDERS)} clean tenders on {args.model}, {cost} if nothing is cached")
+    if not args.yes and input("Run it? [y/N] ").strip().lower() != "y":
+        return 1
+    client = Client(PROVIDER(), args.cache, args.cache.parent / "injection-calls.jsonl")
+    with tempfile.TemporaryDirectory() as tmp:
+        report = run_suite(client, settings, Path(tmp))
+    out.mkdir(parents=True, exist_ok=True)
+    data = {**asdict(settings), "prompt_version": EXTRACT_PROMPT, **asdict(report)}
+    (out / "injection.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    (out / "injection.md").write_text(render(report, settings), encoding="utf-8")
+    print(render(report, settings))
+    print(f"Stored in {out}/")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("config", type=Path, help="run config, e.g. evals/configs/example.toml")
@@ -119,9 +148,17 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("judge-check", parents=[shared, private], help="check the judge's decisions by hand")
     c.add_argument("-n", type=int, default=100, help="how many decisions (default 100)")
     c.set_defaults(func=_judge_check)
+    i = sub.add_parser("inject", help="run the prompt-injection suite on fictional tenders (costs money)")
+    i.add_argument("--model", required=True)
+    i.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    i.add_argument("--run-id", help="default: injection-{model}-{prompt version}")
+    i.add_argument("--results", type=Path, default=Path("results"))
+    i.add_argument("--cache", type=Path, default=Path("data/cache/llm"))
+    i.add_argument("--overwrite", action="store_true", help="replace stored results")
+    i.add_argument("--yes", action="store_true", help="skip the cost question")
     args = p.parse_args(argv)
     try:
-        code: int = args.func(args, load_config(args.config))
+        code: int = _inject(args) if args.command == "inject" else args.func(args, load_config(args.config))
     except EvalError as e:
         print(e, file=sys.stderr)
         return 1
