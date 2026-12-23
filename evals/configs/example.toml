@@ -1,0 +1,12 @@
+# One run: one model, one prompt version, one split. Copy this file, one per run.
+# Placeholder model: the three benchmark models aren't chosen yet.
+run_id = "example-dev"
+model = "example-model-2026-12-01"  # exact version, not an alias
+prompt_version = "p1"
+split = "dev"                       # test needs --release and runs once
+temperature = 0.0
+notice_given = false                # true if the model also saw the AusTender notice page
+
+[bootstrap]
+resamples = 10000
+seed = 20261223
